@@ -1,5 +1,7 @@
 # GymHabit: strona i wersja przykładowa
 
+**[Otwórz stronę GymHabit](https://imicadio.github.io/gymhabit-landing/)** | [Przeklikaj wersję przykładową](https://imicadio.github.io/gymhabit-landing/demo/)
+
 Statyczna strona bez etapu budowania. Pliki z gałęzi `main` publikuje GitHub Pages.
 
 - `index.html`, `style.css`, `scene.js`: strona i scena 3D
