@@ -175,7 +175,7 @@
       </details>
       <details>
         <summary>Czy wersję przykładową dodam do ekranu telefonu?</summary>
-        <p>Tak. W Safari stuknij Udostępnij, a potem „Do ekranu początkowego”.</p>
+        <p>Tak. Najpierw otwórz ją na całym ekranie. W Safari stuknij trzy kropki, „Udostępnij”, „Pokaż więcej” i „Do ekranu głównego”.</p>
       </details>
     </div>
   </section>
@@ -284,13 +284,14 @@ if (!still) {
   grow();
 }
 
-// Telefon stoi bokiem, a gdy dojedzie na środek ekranu, obraca się przodem.
+// Telefon wjeżdża bokiem i prostuje się, zanim dojedzie do połowy ekranu.
+// Przechylonej ramki Safari na iPhonie nie przewija, więc do dotykania musi stać prosto.
 if (!still) {
   const phone = document.querySelector('.phone');
   let lean = { x: 0, y: 0 };
   const turn = () => {
     const box = phone.parentElement.getBoundingClientRect();
-    const away = Math.min(1, Math.max(0, (box.top - innerHeight * 0.12) / (innerHeight * 0.8)));
+    const away = Math.min(1, Math.max(0, (box.top - innerHeight * 0.55) / (innerHeight * 0.45)));
     phone.style.transform = away || lean.x || lean.y ? `rotateY(${away * -58 + lean.x}deg) rotateX(${away * 20 + lean.y}deg) rotateZ(${away * 7}deg)` : 'none';
   };
   // Kursor obok telefonu lekko go obraca. Nad telefonem stoi prosto, żeby dało się klikać.

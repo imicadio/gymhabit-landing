@@ -193,6 +193,9 @@ function render(count = false) {
   nav.innerHTML = [['plan', 'Plan', 'fitness_center'], ['technika', 'Technika', 'accessibility_new'], ['nawyki', 'Nawyki', 'task_alt']]
     .map(([v, l, i]) => `<button data-view="${v}" ${v === tab ? 'aria-current="page"' : ''}>${icon(i)}${l}</button>`).join('');
   nav.hidden = view === 'trening' && !!data.workout;
+  // Pasek ćwiczeń rysuje się od nowa, więc trzeba wrócić do wybranego.
+  const strip = $('.strip'), chosen = strip?.querySelector('[aria-pressed=true]');
+  if (chosen) strip.scrollLeft = chosen.offsetLeft - strip.offsetLeft - (strip.clientWidth - chosen.offsetWidth) / 2;
   if (view === 'technika') drawBody(performance.now());
   tickRest();
   const big = count && !still && $('[data-count]');

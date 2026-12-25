@@ -3,6 +3,9 @@
 [hidden] { display: none !important; }
 html { background: var(--bg); color: var(--text); font: 16px/1.4 -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body { max-width: 520px; margin: 0 auto; }
+/* Treść nie wjeżdża pod zegar iPhone'a, a pod otwartym arkuszem strona stoi. */
+body::before { content: ''; position: fixed; z-index: 2; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bg); }
+html:has(dialog[open]) { overflow: hidden; }
 main { display: grid; gap: 14px; padding: max(18px, env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom)); outline: 0; }
 main > * { min-width: 0; }
 button, input { font: inherit; color: inherit; border: 0; background: none; }
@@ -110,9 +113,10 @@ nav [aria-current] { background: #0b0c0ebf; color: var(--teal); }
 #rest .link { margin-left: auto; }
 #rest > i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--teal); }
 
-dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: 520px; min-height: 50%; max-height: 88%; margin: 0 auto; padding: 18px 18px calc(22px + env(safe-area-inset-bottom)); border: 1px solid var(--rim); border-radius: 28px 28px 0 0; background: #141619; color: var(--text); }
+dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: 520px; min-height: 50%; max-height: 88%; overflow-y: auto; overscroll-behavior: contain; margin: 0 auto; padding: 18px 18px calc(22px + env(safe-area-inset-bottom)); border: 1px solid var(--rim); border-radius: 28px 28px 0 0; background: #141619; color: var(--text); }
 dialog[open] { display: flex; flex-direction: column; gap: 12px; animation: up .22s ease-out; }
 dialog::backdrop { background: #000000a6; }
+dialog > * { flex: none; }
 dialog .main { margin-top: auto; }
 @keyframes up { from { transform: translateY(40%); } }
 .choice { display: flex; align-items: center; gap: 14px; text-align: left; padding: 10px; border-radius: 18px; background: var(--high); font-weight: 600; }
