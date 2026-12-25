@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GymHabit: dziennik treningowy, który podpowiada ciężar i liczy powtórzenia</title>
-<meta name="description" content="Dziennik treningowy na iPhone'a. Podpowiada ciężar na dziś, odlicza przerwę, liczy powtórzenia z kamery i pilnuje nawyków. Przeklikaj trening w przeglądarce, bez zakładania konta.">
+<meta name="description" content="Darmowy dziennik treningowy na iPhone'a. Podpowiada ciężar na dziś, odlicza przerwę, liczy powtórzenia z kamery i pilnuje nawyków. Przeklikaj trening w przeglądarce, bez zakładania konta.">
 <meta name="theme-color" content="#12262a">
 <meta property="og:title" content="GymHabit: dziennik treningowy na iPhone'a">
-<meta property="og:description" content="Podpowiada ciężar, odlicza przerwę i liczy powtórzenia z kamery. Przeklikaj przykładową wersję w przeglądarce.">
+<meta property="og:description" content="Za darmo. Podpowiada ciężar, odlicza przerwę i liczy powtórzenia z kamery. Przeklikaj przykładową wersję w przeglądarce.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://imicadio.github.io/gymhabit-landing/">
 <meta property="og:image" content="https://imicadio.github.io/gymhabit-landing/img/podglad.jpg">
@@ -24,7 +24,7 @@
 
 <header>
   <a href="#start" class="brand"><img src="img/gymhabit.svg" alt="GymHabit" width="172" height="40"></a>
-  <a href="#pobierz" class="plain">Pobierz</a>
+  <a href="#pobierz" class="plain">Pobierz<span class="wide">&nbsp;za darmo</span></a>
   <a href="#demo" class="button small">Przeklikaj trening</a>
 </header>
 
@@ -32,12 +32,12 @@
   <section id="start" class="scene left">
     <div class="copy">
       <h1>Każda seria zostawia ślad</h1>
-      <p>GymHabit to dziennik treningowy na iPhone'a. Podpowiada ciężar na dziś, odlicza przerwę i liczy powtórzenia z kamery.</p>
+      <p>GymHabit to dziennik treningowy na iPhone'a. Podpowiada ciężar na dziś, odlicza przerwę i liczy powtórzenia z kamery. Za darmo.</p>
       <div class="actions">
         <a class="button" href="#demo">Przeklikaj trening</a>
-        <a class="plain" href="#pobierz">Pobierz na iPhone'a</a>
+        <a class="plain" href="#pobierz">Pobierz za darmo</a>
       </div>
-      <p class="poke">Rusza od razu, bez zakładania konta. Stuknij też w logo.</p>
+      <p class="poke">Bez reklam i bez konta. Stuknij też w logo.</p>
     </div>
   </section>
 
@@ -82,7 +82,7 @@
         <button data-go="nawyki">Zaznacz nawyk<span>Dzisiejszy kwadrat się rozjaśni</span></button>
       </div>
       <div class="actions">
-        <a class="button dark" href="#pobierz">Chcę to na iPhonie</a>
+        <a class="button dark" href="#pobierz">Pobierz za darmo</a>
         <a class="plain" href="demo/">Otwórz na całym ekranie</a>
       </div>
     </div>
@@ -91,41 +91,48 @@
     </div>
   </section>
 
+  <div class="band"><p><b>Za darmo</b> <b>0 zł</b> <b>bez reklam</b> <b>bez konta</b></p><p aria-hidden="true"><b>Za darmo</b> <b>0 zł</b> <b>bez reklam</b> <b>bez konta</b></p></div>
+
   <section id="trening">
     <div class="lead">
       <h2>Jeden trening, pięć chwil, w których notatki zawodzą</h2>
-      <p>Przygaszone zdanie to trening z notatnikiem. Jasne to ten sam moment z GymHabit.</p>
+      <p>Przekreślone zdanie to trening z notatnikiem. Jasne to ten sam moment z GymHabit.</p>
       <a class="button" href="#demo">Przeklikaj trening</a>
     </div>
     <ol class="moments">
       <li>
         <h3>Podchodzisz do ławki</h3>
-        <p class="before">W notatkach szukasz, ile było ostatnio.</p>
+        <p class="before"><span>W notatkach szukasz, ile było ostatnio.</span></p>
         <p>GymHabit pokazuje ostatni wynik i podpowiada ciężar na dziś.</p>
+        <div class="show weight" aria-hidden="true"><span>Ostatnio <b>60 kg</b></span><strong>Dziś 62,5 kg</strong></div>
         <button class="plain" data-go="trening">Zobacz podpowiedź</button>
       </li>
       <li>
         <h3>Ławka jest zajęta</h3>
-        <p class="before">Stoisz i czekasz albo wymyślasz coś na szybko.</p>
+        <p class="before"><span>Stoisz i czekasz albo wymyślasz coś na szybko.</span></p>
         <p>Stukasz „Zajęte” i wybierasz inne ćwiczenie na klatkę.</p>
+        <div class="show swap" aria-hidden="true"><span>Wyciskanie sztangi</span><strong>Wyciskanie hantli</strong></div>
         <button class="plain" data-go="zajete">Zamień ćwiczenie</button>
       </li>
       <li>
         <h3>Odkładasz sztangę</h3>
-        <p class="before">Zerkasz na zegarek i gubisz minutę.</p>
+        <p class="before"><span>Zerkasz na zegarek i gubisz minutę.</span></p>
         <p>Przerwa liczy się sama. Na zablokowanym ekranie też, a koniec usłyszysz.</p>
+        <div class="show rest" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" pathLength="1"/></svg><strong data-rest>0:05</strong><span>do następnej serii</span></div>
         <button class="plain" data-go="trening">Odhacz serię</button>
       </li>
       <li>
         <h3>Nie wiesz, czy schodzisz dość nisko</h3>
-        <p class="before">Pytasz kogoś obok albo nagrywasz się i zgadujesz.</p>
+        <p class="before"><span>Pytasz kogoś obok albo nagrywasz się i zgadujesz.</span></p>
         <p>Kamera liczy powtórzenia i mówi, które było za płytkie.</p>
+        <div class="show depth" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="short"></i><i></i><i></i><i></i><span>Piąte za płytko</span></div>
         <button class="plain" data-go="technika">Policz przysiady</button>
       </li>
       <li>
         <h3>Kończysz trening</h3>
-        <p class="before">Zamykasz notatki i tyle z tego wiesz.</p>
+        <p class="before"><span>Zamykasz notatki i tyle z tego wiesz.</span></p>
         <p>Widzisz sumę kilogramów i różnicę względem poprzedniego razu.</p>
+        <div class="show sum" aria-hidden="true"><strong><b data-sum="8420">8 420</b> kg</strong><span>+340 kg od ostatniego razu</span></div>
         <button class="plain" data-go="podsumowanie">Porównaj tygodnie</button>
       </li>
     </ol>
@@ -138,6 +145,10 @@
       <a class="button" href="demo/">Otwórz wersję przykładową</a>
     </div>
     <div class="faq">
+      <details open>
+        <summary>Ile to kosztuje?</summary>
+        <p>Nic. GymHabit jest za darmo i nie ma w nim reklam.</p>
+      </details>
       <details>
         <summary>Czy muszę zakładać konto?</summary>
         <p>Nie. Otwierasz aplikację i wpisujesz pierwszą serię.</p>
@@ -172,11 +183,11 @@
 
   <section id="pobierz" class="scene final">
     <div class="copy">
-      <h2>Zacznij od jednej serii</h2>
-      <p>Następnym razem GymHabit będzie już wiedzieć, ile było ostatnio. Bez konta i bez reklam, a treningi zostają w Twoim telefonie.</p>
+      <h2>Zacznij za darmo</h2>
+      <p>Wpisz jedną serię. Następnym razem GymHabit będzie już wiedzieć, ile było ostatnio. Bez konta i bez reklam, a treningi zostają w Twoim telefonie.</p>
       <div class="actions">
         <!-- Adres pobierania: dopisać tutaj href="…". Przycisk się włączy, a zdanie „już wkrótce” zniknie. -->
-        <a id="download" class="button">Pobierz na iPhone'a</a>
+        <a id="download" class="button">Pobierz za darmo</a>
         <a class="plain" href="demo/">Otwórz wersję przykładową</a>
       </div>
       <p class="soon">Pobieranie na iPhone'a już wkrótce.</p>
@@ -216,6 +227,62 @@ document.querySelector('#share').addEventListener('click', async ({ currentTarge
     if (error.name !== 'AbortError') button.textContent = url;
   }
 });
+
+// Pasek u góry dostaje tło, gdy coś zaczyna pod niego wjeżdżać.
+const bar = document.querySelector('header');
+const paint = () => bar.classList.toggle('stuck', scrollY > 24);
+addEventListener('scroll', paint, { passive: true });
+paint();
+
+if (!still) {
+  // Słowa nagłówków opadają po kolei jak klocki.
+  const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); }
+  }), { threshold: 0.4 });
+  document.querySelectorAll('h1, h2').forEach((title) => {
+    const words = title.textContent.split(' ').map((word, i) => {
+      const span = document.createElement('span');
+      span.textContent = word;
+      span.style.setProperty('--i', i);
+      return span;
+    });
+    title.replaceChildren(...words.flatMap((w, i) => (i ? [' ', w] : [w])));
+    title.classList.add('drop');
+    seen.observe(title);
+  });
+
+  // Oś treningu: linia rośnie z przewijaniem, a dotknięta chwila ożywa.
+  const list = document.querySelector('.moments'), items = [...list.children], band = document.querySelector('.band');
+  list.classList.add('live');
+  const wake = (item) => {
+    item.classList.add('on');
+    const rest = item.querySelector('[data-rest]'), sum = item.querySelector('[data-sum]');
+    if (rest) for (let s = 1; s <= 5; s++) setTimeout(() => {
+      rest.textContent = `0:0${5 - s}`;
+      if (s === 5) { rest.parentElement.classList.add('done'); rest.nextElementSibling.textContent = 'Czas na serię'; }
+    }, 600 + s * 1000);
+    if (sum) {
+      const start = performance.now() + 500, tick = (now) => {
+        const t = Math.min(1, Math.max(0, (now - start) / 1400));
+        sum.textContent = Math.round(sum.dataset.sum * (1 - (1 - t) ** 3)).toLocaleString('pl-PL', { useGrouping: 'always' });
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  };
+  const grow = () => {
+    const front = innerHeight * 0.66;
+    band.style.setProperty('--x', band.getBoundingClientRect().top / innerHeight);
+    const tops = items.map((item) => item.getBoundingClientRect().top + 18);
+    items.forEach((item, i) => {
+      if (i < items.length - 1) item.style.setProperty('--f', Math.min(1, Math.max(0, (front - tops[i]) / (tops[i + 1] - tops[i]))));
+      if (front > tops[i] && !item.classList.contains('on')) wake(item);
+    });
+  };
+  addEventListener('scroll', grow, { passive: true });
+  addEventListener('resize', grow);
+  grow();
+}
 
 // Telefon stoi bokiem, a gdy dojedzie na środek ekranu, obraca się przodem.
 if (!still) {
