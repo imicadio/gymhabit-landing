@@ -456,7 +456,7 @@ export function startScene(canvas, sections, { still, onRep }) {
     document.documentElement.addEventListener('pointerleave', () => (pointer.goal = 0));
     for (const end of ['pointerup', 'pointercancel']) addEventListener(end, (ev) => { if (ev.pointerType !== 'mouse') pointer.goal = 0; });
     addEventListener('click', (ev) => {
-      if (ev.target.closest('a, button, header, #cover') || time - burstAt < 0.7) return;
+      if (ev.target.closest('a, button, header, #cover, .pass') || time - burstAt < 0.7) return;
       burstAt = shakeAt = time;
       ring(0, 0, 1.3);
     });
@@ -543,7 +543,7 @@ export function startScene(canvas, sections, { still, onRep }) {
     camera.lookAt(aim);
     const distance = camera.position.distanceTo(aim);
     shared.uFog.value.set(distance * 1.05, distance * 2.1);
-    const end = clamp(stage - 3), x = wide ? lerp(VA.shift, VB.shift, f) : 0, y = wide ? end * 0.2 : 0.2;
+    const end = clamp(stage - 3), x = wide ? lerp(VA.shift, VB.shift, f) : 0, y = wide ? end * 0.225 : 0.2 + end * 0.085;
     camera.setViewOffset(width, height, -x * width, y * height, width, height);
     camera.updateMatrixWorld();
     shared.uRayFrom.value.copy(camera.position);

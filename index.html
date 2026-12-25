@@ -171,7 +171,7 @@
       </details>
       <details>
         <summary>Czy będzie wersja na Androida?</summary>
-        <p>Na razie GymHabit powstaje na iPhone'a. Wersję przykładową otworzysz w przeglądarce także na Androidzie.</p>
+        <p>Tak, jest w przygotowaniu i trafi do Google Play. Do tego czasu przeklikasz na Androidzie wersję przykładową.</p>
       </details>
       <details>
         <summary>Czy wersję przykładową dodam do ekranu telefonu?</summary>
@@ -181,17 +181,26 @@
   </section>
   </div>
 
-  <section id="pobierz" class="scene final">
-    <div class="copy">
-      <h2>Zacznij za darmo</h2>
-      <p>Wpisz jedną serię. Następnym razem GymHabit będzie już wiedzieć, ile było ostatnio. Bez konta i bez reklam, a treningi zostają w Twoim telefonie.</p>
-      <div class="actions">
-        <!-- Adres pobierania: dopisać tutaj href="…". Przycisk się włączy, a zdanie „już wkrótce” zniknie. -->
-        <a id="download" class="button">Pobierz za darmo</a>
-        <a class="plain" href="demo/">Otwórz wersję przykładową</a>
+  <section class="scene final">
+    <div id="pobierz" class="pass">
+      <div class="pass-main">
+        <p class="pass-name"><img src="img/znak.svg" alt="" width="34" height="34">Karnet GymHabit</p>
+        <h2>Zacznij za darmo</h2>
+        <p>Wpisz jedną serię. Następnym razem GymHabit będzie już wiedzieć, ile było ostatnio.</p>
+        <!-- Adresy sklepów: dopisać href="…" w <a>. Dopisek pod przyciskiem zniknie sam. -->
+        <div class="stores">
+          <div><a id="app-store"><img src="img/app-store.webp" alt="Pobierz z App Store" width="540" height="180"></a><small>iPhone: już wkrótce</small></div>
+          <div><a id="google-play"><img src="img/google-play.webp" alt="Pobierz z Google Play" width="540" height="180"></a><small>Android: powstaje</small></div>
+        </div>
+        <div class="pass-links">
+          <a class="plain" href="demo/">Przeklikaj teraz w przeglądarce</a>
+          <button id="share" class="plain">Wyślij komuś, z kim ćwiczysz</button>
+        </div>
       </div>
-      <p class="soon">Pobieranie na iPhone'a już wkrótce.</p>
-      <button id="share" class="plain">Wyślij stronę komuś, z kim ćwiczysz</button>
+      <div class="pass-stub">
+        <p class="price">0 zł</p>
+        <ul><li>Bez konta</li><li>Bez reklam</li><li>Dane w telefonie</li></ul>
+      </div>
     </div>
   </section>
 </main>
@@ -249,6 +258,16 @@ if (!still) {
     title.replaceChildren(...words.flatMap((w, i) => (i ? [' ', w] : [w])));
     title.classList.add('drop');
     seen.observe(title);
+  });
+
+  // Karnet wjeżdża z boku, a cena odbija się na nim jak pieczątka. Kursor lekko go przechyla.
+  const pass = document.querySelector('.pass');
+  pass.classList.add('wait');
+  new IntersectionObserver(([e], watcher) => { if (e.isIntersecting) { pass.classList.add('in'); watcher.disconnect(); } }, { threshold: 0.35 }).observe(pass.parentElement.querySelector('.pass-main'));
+  pass.parentElement.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    pass.style.setProperty('--ry', `${(event.clientX / innerWidth - 0.5) * 12}deg`);
+    pass.style.setProperty('--rx', `${(0.5 - event.clientY / innerHeight) * 8}deg`);
   });
 
   // Oś treningu: linia rośnie z przewijaniem, a dotknięta chwila ożywa.
