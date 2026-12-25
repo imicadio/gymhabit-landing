@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GymHabit: dziennik treningowy na iPhone'a</title>
-<meta name="description" content="Zapisuje ciężary i przerwy, liczy powtórzenia z kamery i pilnuje nawyków. Bez konta, dane zostają w telefonie. Przeklikaj przykładową wersję w przeglądarce.">
+<title>GymHabit: dziennik treningowy, który podpowiada ciężar i liczy powtórzenia</title>
+<meta name="description" content="Dziennik treningowy na iPhone'a. Podpowiada ciężar na dziś, odlicza przerwę, liczy powtórzenia z kamery i pilnuje nawyków. Przeklikaj trening w przeglądarce, bez zakładania konta.">
 <meta name="theme-color" content="#12262a">
 <meta property="og:title" content="GymHabit: dziennik treningowy na iPhone'a">
-<meta property="og:description" content="Każda seria zostawia ślad. Przeklikaj przykładową wersję w przeglądarce.">
+<meta property="og:description" content="Podpowiada ciężar, odlicza przerwę i liczy powtórzenia z kamery. Przeklikaj przykładową wersję w przeglądarce.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://imicadio.github.io/gymhabit-landing/">
 <meta property="og:image" content="https://imicadio.github.io/gymhabit-landing/img/podglad.jpg">
@@ -24,19 +24,20 @@
 
 <header>
   <a href="#start" class="brand"><img src="img/gymhabit.svg" alt="GymHabit" width="172" height="40"></a>
-  <a href="#pobierz" class="button small">Pobierz</a>
+  <a href="#pobierz" class="plain">Pobierz</a>
+  <a href="#demo" class="button small">Przeklikaj trening</a>
 </header>
 
 <main>
   <section id="start" class="scene left">
     <div class="copy">
       <h1>Każda seria zostawia ślad</h1>
-      <p>GymHabit to dziennik treningowy na iPhone'a. Zapisuje ciężary i przerwy, liczy powtórzenia z kamery i pilnuje nawyków.</p>
+      <p>GymHabit to dziennik treningowy na iPhone'a. Podpowiada ciężar na dziś, odlicza przerwę i liczy powtórzenia z kamery.</p>
       <div class="actions">
         <a class="button" href="#demo">Przeklikaj trening</a>
-        <a class="plain" href="#pobierz">Jak pobrać</a>
+        <a class="plain" href="#pobierz">Pobierz na iPhone'a</a>
       </div>
-      <p class="poke">Stuknij w logo, żeby je rozbić.</p>
+      <p class="poke">Rusza od razu, bez zakładania konta. Stuknij też w logo.</p>
     </div>
   </section>
 
@@ -45,6 +46,7 @@
       <h2>Widzisz, ile dźwigasz z tygodnia na tydzień</h2>
       <p>Wpisujesz ciężar i odhaczasz serię. Przerwa zaczyna się odliczać sama, a obok masz wynik z ostatniego razu.</p>
       <p>Kilogramy sumują się w tydzień, miesiąc i rok. Dwie linie pokazują, czy jesteś przed sobą sprzed tygodnia.</p>
+      <div class="actions"><button class="button" data-go="podsumowanie">Porównaj tygodnie</button></div>
     </div>
   </section>
 
@@ -53,7 +55,8 @@
       <p class="reps" aria-hidden="true"><b id="reps">0</b> powt.</p>
       <h2>Telefon liczy i patrzy na technikę</h2>
       <p>Oprzyj iPhone'a o butelkę i ćwicz. Kamera rozpoznaje 19 ćwiczeń, liczy powtórzenia i mówi, co poprawić.</p>
-      <p>Żółta linia to tor ciężaru. Możesz też wczytać gotowy film.</p>
+      <p>Żółta linia to tor ciężaru. Wynik zapisze się przy serii.</p>
+      <div class="actions"><button class="button" data-go="technika">Policz przysiady</button></div>
     </div>
   </section>
 
@@ -61,9 +64,12 @@
     <div class="copy">
       <h2>Szesnaście tygodni nawyków na jednym ekranie</h2>
       <p>Woda, sen, rozciąganie albo cokolwiek dopiszesz. Im więcej zrobisz danego dnia, tym jaśniejszy kwadrat.</p>
+      <div class="actions"><button class="button" data-go="nawyki">Zaznacz nawyk</button></div>
     </div>
   </section>
 
+  <!-- Pełne tło: scena 3D pod spodem wtedy odpoczywa. -->
+  <div id="cover">
   <section id="demo">
     <div class="demo-copy">
       <h2>Przeklikaj trening tutaj</h2>
@@ -75,24 +81,106 @@
         <button data-go="technika">Policz przysiady<span>Pokaz bez włączania kamery</span></button>
         <button data-go="nawyki">Zaznacz nawyk<span>Dzisiejszy kwadrat się rozjaśni</span></button>
       </div>
-      <a class="plain" href="demo/">Otwórz na całym ekranie</a>
+      <div class="actions">
+        <a class="button dark" href="#pobierz">Chcę to na iPhonie</a>
+        <a class="plain" href="demo/">Otwórz na całym ekranie</a>
+      </div>
     </div>
     <div class="phone-stage">
       <div class="phone"><iframe id="app" src="demo/" title="Przykładowa aplikacja GymHabit" loading="lazy"></iframe></div>
     </div>
   </section>
 
+  <section id="trening">
+    <div class="lead">
+      <h2>Jeden trening, pięć chwil, w których notatki zawodzą</h2>
+      <p>Przygaszone zdanie to trening z notatnikiem. Jasne to ten sam moment z GymHabit.</p>
+      <a class="button" href="#demo">Przeklikaj trening</a>
+    </div>
+    <ol class="moments">
+      <li>
+        <h3>Podchodzisz do ławki</h3>
+        <p class="before">W notatkach szukasz, ile było ostatnio.</p>
+        <p>GymHabit pokazuje ostatni wynik i podpowiada ciężar na dziś.</p>
+        <button class="plain" data-go="trening">Zobacz podpowiedź</button>
+      </li>
+      <li>
+        <h3>Ławka jest zajęta</h3>
+        <p class="before">Stoisz i czekasz albo wymyślasz coś na szybko.</p>
+        <p>Stukasz „Zajęte” i wybierasz inne ćwiczenie na klatkę.</p>
+        <button class="plain" data-go="zajete">Zamień ćwiczenie</button>
+      </li>
+      <li>
+        <h3>Odkładasz sztangę</h3>
+        <p class="before">Zerkasz na zegarek i gubisz minutę.</p>
+        <p>Przerwa liczy się sama. Na zablokowanym ekranie też, a koniec usłyszysz.</p>
+        <button class="plain" data-go="trening">Odhacz serię</button>
+      </li>
+      <li>
+        <h3>Nie wiesz, czy schodzisz dość nisko</h3>
+        <p class="before">Pytasz kogoś obok albo nagrywasz się i zgadujesz.</p>
+        <p>Kamera liczy powtórzenia i mówi, które było za płytkie.</p>
+        <button class="plain" data-go="technika">Policz przysiady</button>
+      </li>
+      <li>
+        <h3>Kończysz trening</h3>
+        <p class="before">Zamykasz notatki i tyle z tego wiesz.</p>
+        <p>Widzisz sumę kilogramów i różnicę względem poprzedniego razu.</p>
+        <button class="plain" data-go="podsumowanie">Porównaj tygodnie</button>
+      </li>
+    </ol>
+  </section>
+
+  <section id="pytania">
+    <div class="lead">
+      <h2>Zanim zaczniesz</h2>
+      <p>Nie ma tu Twojego pytania? Najwięcej powie Ci minuta z wersją przykładową.</p>
+      <a class="button" href="demo/">Otwórz wersję przykładową</a>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>Czy muszę zakładać konto?</summary>
+        <p>Nie. Otwierasz aplikację i wpisujesz pierwszą serię.</p>
+      </details>
+      <details>
+        <summary>Gdzie trafiają moje treningi?</summary>
+        <p>Zostają w Twoim iPhonie. GymHabit działa bez internetu i nie ma serwera, na który mógłby je wysłać.</p>
+      </details>
+      <details>
+        <summary>Czy ktoś zobaczy obraz z kamery?</summary>
+        <p>Nie. Powtórzenia i technikę liczy sam telefon, a obraz go nie opuszcza.</p>
+      </details>
+      <details>
+        <summary>Jakie ćwiczenia rozpoznaje kamera?</summary>
+        <p>Dziewiętnaście, między innymi przysiad, martwy ciąg, wyciskanie sztangi leżąc, podciąganie, pompki, wiosłowanie oraz swing i rwanie kettlebell. W dzienniku zapiszesz też każde inne, pod własną nazwą.</p>
+      </details>
+      <details>
+        <summary>Mam już swój plan. Przepiszę go?</summary>
+        <p>Tak. Serie wpisujesz tak jak w notatniku: „4x12” albo „12-10-8”. Ciężar i przerwę ustawiasz osobno przy każdym ćwiczeniu.</p>
+      </details>
+      <details>
+        <summary>Czy będzie wersja na Androida?</summary>
+        <p>Na razie GymHabit powstaje na iPhone'a. Wersję przykładową otworzysz w przeglądarce także na Androidzie.</p>
+      </details>
+      <details>
+        <summary>Czy wersję przykładową dodam do ekranu telefonu?</summary>
+        <p>Tak. W Safari stuknij Udostępnij, a potem „Do ekranu początkowego”.</p>
+      </details>
+    </div>
+  </section>
+  </div>
+
   <section id="pobierz" class="scene final">
     <div class="copy">
       <h2>Zacznij od jednej serii</h2>
-      <p>Bez konta, bez reklam i bez internetu. Treningi zostają w Twoim telefonie.</p>
+      <p>Następnym razem GymHabit będzie już wiedzieć, ile było ostatnio. Bez konta i bez reklam, a treningi zostają w Twoim telefonie.</p>
       <div class="actions">
         <!-- Adres pobierania: dopisać tutaj href="…". Przycisk się włączy, a zdanie „już wkrótce” zniknie. -->
         <a id="download" class="button">Pobierz na iPhone'a</a>
         <a class="plain" href="demo/">Otwórz wersję przykładową</a>
       </div>
       <p class="soon">Pobieranie na iPhone'a już wkrótce.</p>
-      <p class="note">Wersję przykładową dodasz do ekranu początkowego: w Safari stuknij Udostępnij, a potem „Do ekranu początkowego”.</p>
+      <button id="share" class="plain">Wyślij stronę komuś, z kim ćwiczysz</button>
     </div>
   </section>
 </main>
@@ -105,13 +193,28 @@ import('./scene.js')
   .catch((error) => { console.error(error); document.body.classList.add('no-3d'); });
 
 const app = document.querySelector('#app');
-document.querySelector('.tries').addEventListener('click', (event) => {
-  const button = event.target.closest('button');
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-go]');
   if (!button) return;
-  // Pusty adres najpierw, żeby drugie stuknięcie w ten sam przycisk też zadziałało.
-  app.contentWindow.location.replace(new URL('demo/#', location.href));
-  app.contentWindow.location.replace(new URL('demo/#' + button.dataset.go, location.href));
-  if (innerWidth <= 900) app.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+  const frame = app.contentWindow, to = new URL('demo/#' + button.dataset.go, location.href);
+  // Zwykła zmiana # w ramce przewija też tę stronę, więc adres podmieniam po cichu.
+  if (frame.location.pathname === to.pathname) {
+    frame.history.replaceState(null, '', to);
+    frame.dispatchEvent(new Event('hashchange'));
+  } else frame.location.replace(to);
+  // Przyciski z innych sekcji prowadzą do telefonu, te obok niego tylko na wąskim ekranie.
+  if (innerWidth <= 900 || !button.closest('#demo')) app.closest('.phone-stage').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+});
+
+document.querySelector('#share').addEventListener('click', async ({ currentTarget: button }) => {
+  const url = 'https://imicadio.github.io/gymhabit-landing/';
+  try {
+    if (navigator.share) return await navigator.share({ title: 'GymHabit', text: 'Dziennik treningowy, który podpowiada ciężar i liczy powtórzenia.', url });
+    await navigator.clipboard.writeText(url);
+    button.textContent = 'Adres skopiowany';
+  } catch (error) {
+    if (error.name !== 'AbortError') button.textContent = url;
+  }
 });
 
 // Telefon stoi bokiem, a gdy dojedzie na środek ekranu, obraca się przodem.

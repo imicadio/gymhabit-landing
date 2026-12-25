@@ -340,7 +340,7 @@ const VIEWS = [
   { from: [-8.4, 5.6, 12.4], to: [0.6, 1.5, 0], shift: -0.25 },
   { from: [4.6, 1.3, 7.6], to: [0, 2.25, 0], shift: 0.2 },
   { from: [-8.6, 2.6, 13], to: [0, 2.45, 0], shift: -0.24 },
-  { from: [3, 2.3, 17], to: [0, 1.4, 0], shift: 0 },
+  { from: [3.2, 2.5, 18.5], to: [0, 1.95, 0], shift: 0 },
 ].map((v) => ({ from: new Vector3(...v.from), to: new Vector3(...v.to), shift: v.shift }));
 const SIZES = [0.0815, 0.17, 0.0262 * BODY, 0.103, 0.0815];
 const REP_SECONDS = 2.6;
@@ -456,7 +456,7 @@ export function startScene(canvas, sections, { still, onRep }) {
     document.documentElement.addEventListener('pointerleave', () => (pointer.goal = 0));
     for (const end of ['pointerup', 'pointercancel']) addEventListener(end, (ev) => { if (ev.pointerType !== 'mouse') pointer.goal = 0; });
     addEventListener('click', (ev) => {
-      if (ev.target.closest('a, button, #demo') || time - burstAt < 0.7) return;
+      if (ev.target.closest('a, button, header, #cover') || time - burstAt < 0.7) return;
       burstAt = shakeAt = time;
       ring(0, 0, 1.3);
     });
@@ -566,8 +566,8 @@ export function startScene(canvas, sections, { still, onRep }) {
     }
     stage += (goal - stage) * (still ? 1 : 1 - Math.exp(-last * 7));
     if (Math.abs(goal - stage) < 0.0004) stage = goal;
-    // Sekcja z przykładową aplikacją zasłania scenę, więc nie ma czego rysować.
-    const cover = document.querySelector('#demo').getBoundingClientRect();
+    // Sekcje z pełnym tłem zasłaniają scenę, więc nie ma czego rysować.
+    const cover = document.querySelector('#cover').getBoundingClientRect();
     if (cover.top > 0 || cover.bottom < innerHeight) draw();
   }
 
