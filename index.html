@@ -21,6 +21,7 @@
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
+<div class="tags" aria-hidden="true"><b id="tag-kilos"></b><b id="tag-hip"></b><b id="tag-week"></b></div>
 
 <header>
   <a href="#start" class="brand"><img src="img/gymhabit.svg" alt="GymHabit" width="172" height="40"></a>
@@ -38,6 +39,22 @@
         <a class="plain" href="#pobierz">Pobierz za darmo</a>
       </div>
       <p class="poke">Bez reklam i bez konta. Stuknij też w logo.</p>
+    </div>
+  </section>
+
+  <section class="scene lift">
+    <div class="copy">
+      <div class="load calm" aria-hidden="true">
+        <p class="kilos"><b id="kilos">62,5</b> kg</p>
+        <p class="plates"><span>Gryf 20</span><span>2 × 15</span><span>2 × 5</span><span>2 × 1,25</span></p>
+      </div>
+      <div class="under calm">
+        <h2>Wiesz, ile dziś założyć</h2>
+        <div>
+          <p>GymHabit patrzy na ostatni wynik i na to, ile sił Ci zostało. Ostatnio 60&nbsp;kg, dziś 62,5&nbsp;kg.</p>
+          <div class="actions"><button class="button" data-go="trening">Zobacz podpowiedź</button></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -70,6 +87,7 @@
 
   <!-- Pełne tło: scena 3D pod spodem wtedy odpoczywa. -->
   <div id="cover">
+  <div class="rise" aria-hidden="true"></div>
   <section id="demo">
     <div class="demo-copy">
       <h2>Przeklikaj trening tutaj</h2>
@@ -209,7 +227,17 @@
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = document.querySelector('#scene');
 import('./scene.js')
-  .then(({ startScene }) => startScene(canvas, [...document.querySelectorAll('.scene')], { still, onRep: (n) => (document.querySelector('#reps').textContent = n) }))
+  .then(({ startScene }) => startScene(canvas, [...document.querySelectorAll('.scene')], {
+    still,
+    onRep: (n) => (document.querySelector('#reps').textContent = n),
+    onLoad: (count, kilos) => {
+      const label = document.querySelector('#kilos');
+      label.textContent = kilos.toLocaleString('pl-PL');
+      document.querySelectorAll('.plates span').forEach((el, i) => el.classList.toggle('off', i > count));
+      if (!still && count) label.animate([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2, 1.6, .4, 1)' });
+    },
+    tags: { kilos: document.querySelector('#tag-kilos'), hip: document.querySelector('#tag-hip'), week: document.querySelector('#tag-week') },
+  }))
   .catch((error) => { console.error(error); document.body.classList.add('no-3d'); });
 
 const app = document.querySelector('#app');
@@ -269,6 +297,17 @@ if (!still) {
     pass.style.setProperty('--ry', `${(event.clientX / innerWidth - 0.5) * 12}deg`);
     pass.style.setProperty('--rx', `${(0.5 - event.clientY / innerHeight) * 8}deg`);
   });
+
+  // Turkusowa sekcja wyrasta ze sceny jak słupki wykresu i wyrównuje się u góry ekranu.
+  const rise = document.querySelector('.rise');
+  rise.append(...Array.from({ length: innerWidth > 900 ? 26 : 12 }, (_, i) => {
+    const bar = document.createElement('i');
+    bar.style.setProperty('--h', 0.12 + 0.88 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1));
+    return bar;
+  }));
+  const climb = () => rise.style.setProperty('--t', Math.min(1, Math.max(0, rise.getBoundingClientRect().bottom / innerHeight)));
+  addEventListener('scroll', climb, { passive: true });
+  climb();
 
   // Oś treningu: linia rośnie z przewijaniem, a dotknięta chwila ożywa.
   const list = document.querySelector('.moments'), items = [...list.children], band = document.querySelector('.band');

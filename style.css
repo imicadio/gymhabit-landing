@@ -58,11 +58,36 @@ button.plain { border: 0; padding: 0; background: none; font: inherit; cursor: p
 #start { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; }
 .copy { display: grid; gap: 22px; width: min(42%, 660px); }
 .right .copy { margin-left: auto; }
-.copy p { color: var(--mist); }
-.copy h2 + p, #start p { color: var(--chalk); }
+.copy p { color: var(--chalk); font-weight: 500; }
 #start .copy { width: min(48%, 780px); }
 #start p { font-size: 1.15em; max-width: 27em; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 8px; }
+
+/* Sztanga na całą szerokość: ciężar nad nią, opis pod nią. */
+.scene.lift { min-height: 340vh; }
+.scene.lift:not(#start) .copy { width: 100%; padding: 76px 0 5vh; align-content: space-between; }
+.load { display: grid; justify-items: center; gap: clamp(16px, 2.6vw, 38px); justify-self: center; }
+.kilos { max-width: none; font: 800 min(13vw, 23vh)/.84 Gabarito, system-ui, sans-serif; letter-spacing: -.045em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.copy .kilos { font-weight: 800; }
+.kilos b { display: inline-block; font-weight: inherit; transform-origin: 50% 80%; }
+.plates { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; font: 700 1.25rem/1.3 Gabarito, system-ui, sans-serif; }
+.plates span { transition: opacity .25s; }
+.plates .off { opacity: .35; }
+.plates span:nth-child(2) { color: var(--teal); } .plates span:nth-child(4) { color: #facc15; }
+.under { display: grid; grid-template-columns: 1fr minmax(0, 27em); align-items: end; gap: 24px clamp(32px, 6vw, 100px); }
+.under > div { display: grid; gap: 14px; }
+.no-3d .scene.lift { min-height: 0; }
+
+/* Podpisy przyklejone do punktów sceny 3D. Leżą nad sceną, a pod treścią. */
+.tags { position: fixed; inset: 0; z-index: -1; pointer-events: none; height: 100vh; height: 100lvh; overflow: clip; }
+.tags b { position: absolute; left: 0; top: -22px; opacity: 0; padding: 9px 15px 10px; border-radius: 12px; background: var(--chalk); color: var(--ink); font: 800 1.3rem/1 Gabarito, system-ui, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tags b::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 2px; rotate: 45deg; background: inherit; }
+#tag-hip { background: #facc15; }
+#tag-kilos::after { left: auto; right: 12px; margin: 0; }
+
+#cover { position: relative; }
+.rise { position: absolute; inset: auto 0 100%; height: 0; display: flex; align-items: flex-end; pointer-events: none; }
+.rise i { flex: 1; height: 46vh; margin: 0 -.5px -1px; background: var(--teal); transform-origin: bottom; transform: scaleY(calc(var(--h) * var(--t, 0))); }
 
 #demo { position: relative; overflow-x: clip; background: var(--teal); color: var(--ink); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: clamp(32px, 7vw, 120px); padding: clamp(72px, 10vh, 130px) max(var(--edge), calc((100vw - 1240px) / 2)); }
 .demo-copy { display: grid; gap: 22px; justify-items: start; }
@@ -173,7 +198,7 @@ h3 { font: 800 clamp(1.6rem, 2.5vw, 2.3rem)/1.1 Gabarito, system-ui, sans-serif;
 .reps { font: 800 1.6rem/1 Gabarito, system-ui, sans-serif; }
 .copy .reps { color: #facc15; }
 .reps b { font-size: clamp(5rem, 9vw, 9rem); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-#start .poke { font-size: 0.95em; color: var(--mist); }
+#start .poke { font-size: 0.95em; }
 .no-3d .poke, .no-3d .reps { display: none; }
 /* Karnet: turkusowa część z przyciskami i żółty odcinek do oderwania. */
 .pass { scroll-margin-top: 84px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; width: min(100%, 1060px); margin: 0 auto; color: var(--ink); filter: drop-shadow(0 30px 40px #000a); transform: perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .3s ease-out; }
@@ -211,7 +236,14 @@ h3 { font: 800 clamp(1.6rem, 2.5vw, 2.3rem)/1.1 Gabarito, system-ui, sans-serif;
   .scene:not(#start, .final) .copy { top: auto; bottom: 0; min-height: 0; }
   #start .copy { position: relative; }
   .reps b { font-size: 4.2rem; }
-  .scene:not(.final) .copy::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(var(--edge) * -1); background: linear-gradient(#0f141600, #0f1416e6 34%, var(--night)); }
+  .scene.lift { min-height: 300vh; }
+  .scene.lift:not(#start) .copy { top: 0; align-content: end; min-height: 100vh; min-height: 100svh; padding: 84px 0 24px; }
+  .scene.lift:not(#start) .copy::before { top: 44%; }
+  .kilos { font-size: min(24vw, 21vh); }
+  .plates { font-size: 1.05rem; gap: 2px 16px; }
+  .under { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tags b { font-size: 1.1rem; padding: 7px 12px 8px; }
+  .scene:not(.final) .copy::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(var(--edge) * -1) -110px; background: linear-gradient(#0f141600, #0f1416e6 34%, var(--night) calc(100% - 110px), #0f141600); }
   #start { align-items: flex-end; }
   #start .copy { width: 100%; padding: 40px 0 18px; }
   #start .actions { column-gap: 18px; }
@@ -236,5 +268,12 @@ h3 { font: 800 clamp(1.6rem, 2.5vw, 2.3rem)/1.1 Gabarito, system-ui, sans-serif;
   .phone-stage { display: grid; justify-items: center; }
   .phone { width: min(398px, 100%); height: min(780px, 86svh); min-height: 560px; padding: 8px; border-radius: 48px; }
   .phone iframe { border-radius: 40px; }
+}
+/* Na niskim ekranie tekst zajmuje całe miejsce, więc podpisy i duże liczby ustępują. */
+@media (max-height: 600px) {
+  .tags, .plates { display: none; }
+  .scene.lift:not(#start) .copy { padding-top: 72px; }
+  .kilos { font-size: min(18vw, 17vh); }
+  .load { gap: 0; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .phone { transition: none; } .poke, .reps { display: none; } .faq [open] p { animation: none; } .button, .tries button { transition: none; } }

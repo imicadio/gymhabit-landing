@@ -1,10 +1,10 @@
 // Jedna scena 3D na całą stronę: tysiące klocków, które przy przewijaniu składają
-// się w logo, wykres, ćwiczącą sylwetkę i kalendarz. Ruch klocków liczy karta graficzna.
+// się w logo, sztangę, wykres, ćwiczącą sylwetkę i kalendarz. Ruch klocków liczy karta graficzna.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Mesh, ShaderMaterial, MeshBasicMaterial,
   InstancedBufferGeometry, InstancedBufferAttribute, PlaneGeometry, SphereGeometry, TubeGeometry,
   CatmullRomCurve3, Curve, Matrix4, Vector2, Vector3, Vector4, Color, WebGLRenderTarget, HalfFloatType,
-  RoundedBoxGeometry, EffectComposer, RenderPass, UnrealBloomPass, OutputPass,
+  RoundedBoxGeometry, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass,
 } from './vendor/three.js';
 
 const COUNT = 9000;
@@ -15,7 +15,7 @@ const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t *
 const noise = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /* ---------- Kształty z klocków: [x, y, z, kolor] ---------- */
-// Kolor od 0 (ciemny kafelek) do 1 (turkus), 2 to biel.
+// Kolor od 0 (ciemny kafelek) do 1 (turkus), 2 to biel, 3 to żółty.
 
 const sdBox = (x, y, z, a, b, c, r) => {
   const qx = Math.abs(x) - a + r, qy = Math.abs(y) - b + r, qz = Math.abs(z) - c + r;
@@ -50,6 +50,25 @@ function logoShape() {
   const rod = (a, b) => shell(out, (x, y, z) => Math.max(sdCapsule(x, y, z, a, b, 0.25, 0.25), 0.44 - Math.hypot(x - a[0], y - a[1], z - a[2]), 0.44 - Math.hypot(x - b[0], y - b[1], z - b[2])),
     a.map((v, i) => Math.min(v, b[i]) - 0.3), a.map((v, i) => Math.max(v, b[i]) + 0.3), h, 1);
   ball(L, 1); ball(M, 1); ball(R, 2); rod(L, M); rod(M, R);
+  return out;
+}
+
+// Sztanga 62,5 kg: gryf 20 i po każdej stronie talerze 15, 5 i 1,25. Talerze zaczynają się za x = 2,4.
+const PLATES = [[2.62, 0.17, 1.5, 1], [3.02, 0.12, 1.02, 2], [3.3, 0.08, 0.62, 3]];
+export const LOAD = [20, 50, 60, 62.5];
+function barbellShape() {
+  const out = [], h = 0.1;
+  const rod = (from, to, r, color) => shell(out, (x, y, z) => Math.max(Math.hypot(y, z) - r, Math.abs(x - (from + to) / 2) - (to - from) / 2), [from, -r, -r], [to, r, r], h * 0.9, color);
+  rod(-2.4, 2.4, 0.1, 0.75);
+  for (const s of [-1, 1]) {
+    rod(s < 0 ? -4.1 : 2.4, s < 0 ? -2.4 : 4.1, 0.17, 0.55);
+    for (const [at, half, r, color] of PLATES) {
+      const x0 = s * at;
+      shell(out, (x, y, z) => { const q = Math.hypot(y, z); return Math.max(q - r, 0.27 - q, Math.abs(x - x0) - half); }, [x0 - half, -r, -r], [x0 + half, r, r], h, color);
+    }
+  }
+  // Rowek na dużym talerzu, żeby było widać, jak się toczy.
+  for (const p of out) { const q = Math.hypot(p[1], p[2]); if (p[3] === 1 && (Math.abs(q - 1.02) < 0.08 || (q > 0.45 && q < 0.95 && Math.abs(Math.sin(Math.atan2(p[2], p[1]) * 1.5)) < 0.3))) p[3] = 0.3; }
   return out;
 }
 
@@ -175,21 +194,53 @@ const COMMON = /* glsl */ `
       sum += exp(-d * d * 1.1) * exp(-age * 1.15) * uRings[i].w;
     }
     return sum;
+  }
+  // Prostokąty tekstu na ekranie: klocki je omijają, a podłoga pod nimi gaśnie.
+  uniform vec4 uCalm[4];
+  uniform float uWide;
+  float calm(vec2 s, float soft) {
+    float q = 0.;
+    for (int i = 0; i < 4; i++) {
+      vec2 d = max(abs(s - uCalm[i].xy) - uCalm[i].zw, 0.);
+      d.x *= uWide;
+      q = max(q, 1. - smoothstep(0., soft, length(d)));
+    }
+    return q;
   }`;
 
 const cubeVertex = /* glsl */ `
-  attribute vec4 aLogo, aBars, aBody, aCells, aRand;
+  attribute vec4 aLogo, aBarbell, aBars, aBody, aCells, aRand;
   attribute float aPart;
   uniform mat4 uBones[13];
-  uniform float uFrom, uTo, uMix, uIntro, uFlip, uCells;
-  uniform float uSize[5];
+  uniform float uFrom, uTo, uMix, uIntro, uFlip, uCells, uLift;
+  uniform float uSize[6], uLoad[3];
   varying vec3 vNormal, vWorld;
   varying float vTone, vGlow;
   ${COMMON}
+  float plate(vec4 b) {
+    float x = abs(b.x);
+    if (b.w < -.5 || x < 2.41 || length(b.yz) < .24) return 1.;
+    return x < 2.85 ? uLoad[0] : x < 3.18 ? uLoad[1] : uLoad[2];
+  }
+  // Talerza, którego jeszcze nie założono, nie widać.
+  float present(float k) { return k > .5 && k < 1.5 ? smoothstep(0., .3, plate(aBarbell)) : 1.; }
   vec4 shape(float k) {
-    if (k < .5 || k > 3.5) return aLogo;
-    if (k < 1.5) return aBars;
-    if (k < 2.5) return vec4((uBones[int(aPart + .5)] * vec4(aBody.xyz, 1.)).xyz, aBody.w);
+    if (k < .5 || k > 4.5) return aLogo;
+    if (k < 1.5) {
+      vec4 b = aBarbell;
+      if (b.w < -.5) return b;
+      float l = plate(b);
+      if (l < 1.) {
+        // Talerz wtacza się po gryfie z boku.
+        float e = 1. - l, turn = e * 6.;
+        b.x += sign(b.x) * e * 4.5;
+        b.yz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * b.yz;
+      }
+      b.y += 1.56 + uLift;
+      return b;
+    }
+    if (k < 2.5) return aBars;
+    if (k < 3.5) return vec4((uBones[int(aPart + .5)] * vec4(aBody.xyz, 1.)).xyz, aBody.w);
     vec4 c = aCells;
     // Tygodnie zapalają się po kolei, kolumna za kolumną.
     float week = (c.x + 5.) / 10.;
@@ -209,7 +260,7 @@ const cubeVertex = /* glsl */ `
     float size = mix(uSize[int(uFrom + .5)], uSize[int(uTo + .5)], t);
     vec3 drift = vec3(sin(uTime * .21 + aRand.y * 40.) , sin(uTime * .33 + aRand.z * 50.), cos(uTime * .25 + aRand.w * 60.));
     p += drift * mote * .7;
-    size *= mix(1., .13 + aRand.z * .2, mote) * (1. - air * .5);
+    size *= mix(1., .13 + aRand.z * .2, mote) * (1. - air * .5) * mix(present(uFrom), present(uTo), t);
 
     // Przejście: wir, który rozrywa stary kształt i składa nowy.
     float turn = air * (1.4 + aRand.y * 2.6);
@@ -233,6 +284,8 @@ const cubeVertex = /* glsl */ `
     mat3 rot = spin(normalize(aRand.yzw - .5 + 1e-3), wild * (3. + aRand.x * 7.) + mote * uTime * (.4 + aRand.x));
     float wave = ripple(p.xz);
     p.y += wave * .22 * exp(-max(p.y, 0.) * .5);
+    vec4 spot = projectionMatrix * viewMatrix * vec4(p * vec3(1., uFlip, 1.), 1.);
+    size *= 1. - calm(spot.xy / max(spot.w, .01), uWide < 1. ? .07 : .16);
     vec3 world = p + rot * position * size * (1. + near * .25);
     vNormal = rot * normal;
     world.y *= uFlip; vNormal.y *= uFlip;
@@ -247,7 +300,7 @@ const cubeVertex = /* glsl */ `
   }`;
 
 const cubeFragment = /* glsl */ `
-  uniform float uFlip;
+  uniform float uFlip, uScan;
   uniform vec2 uFog;
   uniform vec3 uFogColor;
   varying vec3 vNormal, vWorld;
@@ -255,7 +308,8 @@ const cubeFragment = /* glsl */ `
   void main() {
     vec3 n = normalize(vNormal), v = normalize(cameraPosition - vWorld);
     vec3 dark = vec3(.02, .1, .118), teal = vec3(.107, .63, .716), white = vec3(.62, .67, .68);
-    vec3 base = vTone > 1. ? mix(teal, white, vTone - 1.) : mix(dark, teal, vTone * vTone * .75 + vTone * .25);
+    vec3 yellow = vec3(.95, .6, .02);
+    vec3 base = vTone > 2. ? mix(white, yellow, vTone - 2.) : vTone > 1. ? mix(teal, white, vTone - 1.) : mix(dark, teal, vTone * vTone * .75 + vTone * .25);
     vec3 key = normalize(vec3(-.45, .8, .6));
     float light = max(dot(n, key), 0.), fill = max(dot(n, normalize(vec3(.8, .1, .35))), 0.);
     float shine = pow(clamp(dot(n, normalize(key + v)), 0., 1.), 38.);
@@ -266,6 +320,9 @@ const cubeFragment = /* glsl */ `
     color += mix(vec3(.12, .85, 1.), vec3(.75, 1., 1.), clamp(glow - .6, 0., 1.)) * glow * .8;
     // Jasne kafelki lekko świecą same z siebie.
     color += teal * smoothstep(.7, 1., vTone) * (1. - step(1.2, vTone)) * .1;
+    // Skaner jeździ po sylwetce, jakby kamera ją mierzyła.
+    float scan = (abs(vWorld.y) - uScan) * 9.;
+    color += vec3(.2, .9, 1.) * exp(-scan * scan) * .9;
     float fog = smoothstep(uFog.x, uFog.y, distance(cameraPosition, vWorld));
     color = mix(color, uFogColor, fog);
     float alpha = 1.;
@@ -297,10 +354,11 @@ const floorVertex = /* glsl */ `
   }`;
 
 const floorFragment = /* glsl */ `
-  uniform vec2 uFog;
+  uniform vec2 uFog, uScreen;
   uniform float uIntro;
   varying vec3 vNormal, vWorld;
   varying float vLight, vTop;
+  ${COMMON}
   void main() {
     vec3 v = normalize(cameraPosition - vWorld);
     float light = max(dot(vNormal, normalize(vec3(-.45, .8, .6))), 0.);
@@ -309,6 +367,7 @@ const floorFragment = /* glsl */ `
     // Światło sceny na podłodze, najmocniejsze pod bryłą.
     color += vec3(.01, .085, .1) * exp(-dot(vWorld.xz, vWorld.xz) * .045) * light;
     color += vec3(.07, .52, .61) * clamp(vLight, 0., 1.8) * (.35 + .65 * clamp(vTop, 0., 1.));
+    color *= 1. - .93 * calm(gl_FragCoord.xy / uScreen * 2. - 1., .5);
     float d = distance(cameraPosition, vWorld);
     float alpha = (1. - smoothstep(uFog.x * 1.05, uFog.y * 1.05, d)) * mix(1., .82, clamp(vTop, 0., 1.)) * smoothstep(0., .5, uIntro);
     gl_FragColor = vec4(clamp(color, 0., 3.), alpha);
@@ -332,21 +391,43 @@ const skyFragment = /* glsl */ `
     gl_FragColor = vec4(color, 1.);
   }`;
 
+// Przy szybkim ruchu i uderzeniu obraz rozszczepia się na kolory od środka.
+const warpShader = {
+  uniforms: { tDiffuse: { value: null }, uPower: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uPower;
+    varying vec2 vUv;
+    void main() {
+      vec2 off = (vUv - .5) * uPower;
+      vec3 c = vec3(0.);
+      for (int i = 0; i < 4; i++) {
+        float k = float(i) / 3.;
+        c.r += texture2D(tDiffuse, vUv - off * (.35 + k)).r;
+        c.g += texture2D(tDiffuse, vUv - off * k * .8).g;
+        c.b += texture2D(tDiffuse, vUv + off * (.35 + k) * .5).b;
+      }
+      gl_FragColor = vec4(c / 4., 1.);
+    }`,
+};
+
 /* ---------- Kamera ---------- */
 
 // shift: przesunięcie obrazu w bok na szerokim ekranie, żeby zostało miejsce na tekst.
 const VIEWS = [
   { from: [-3.6, 2.5, 10.4], to: [0, 2.15, 0], shift: 0.21 },
-  { from: [-8.4, 5.6, 12.4], to: [0.6, 1.5, 0], shift: -0.25 },
+  { from: [3.6, 2.7, 12.6], to: [0, 1.95, 0], shift: 0, phone: [9.5, 3.4, 9] },
+  { from: [-8.4, 5.6, 13.4], to: [0.6, 1.5, 0], shift: -0.27 },
   { from: [4.6, 1.3, 7.6], to: [0, 2.25, 0], shift: 0.2 },
   { from: [-8.6, 2.6, 13], to: [0, 2.45, 0], shift: -0.24 },
   { from: [3.2, 2.5, 18.5], to: [0, 1.95, 0], shift: 0 },
-].map((v) => ({ from: new Vector3(...v.from), to: new Vector3(...v.to), shift: v.shift }));
-const SIZES = [0.0815, 0.17, 0.0262 * BODY, 0.103, 0.0815];
+].map((v) => ({ from: new Vector3(...(v.phone && innerWidth <= 900 ? v.phone : v.from)), to: new Vector3(...v.to), shift: v.shift }));
+const SIZES = [0.0815, 0.098, 0.17, 0.0262 * BODY, 0.103, 0.0815];
 const REP_SECONDS = 2.6;
 
 /** Rysuje scenę i trzyma ją w zgodzie z przewijaniem strony. */
-export function startScene(canvas, sections, { still, onRep }) {
+export function startScene(canvas, sections, { still, onRep, onLoad, tags = {} }) {
   const renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' });
   const phone = matchMedia('(pointer: coarse)').matches;
   const scene = new Scene(), camera = new PerspectiveCamera(36, 1, 0.1, 90);
@@ -354,19 +435,22 @@ export function startScene(canvas, sections, { still, onRep }) {
   const bloom = new UnrealBloomPass(new Vector2(4, 4), 0.34, 0.6, 0.8);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(bloom);
+  const warp = new ShaderPass(warpShader);
+  composer.addPass(warp);
   composer.addPass(new OutputPass());
 
   const shared = {
     uTime: { value: 0 }, uBurst: { value: 0 }, uPointerPower: { value: 0 }, uIntro: { value: still ? 1 : 0 },
     uRayFrom: { value: new Vector3() }, uRayDir: { value: new Vector3(0, 0, -1) },
     uRings: { value: Array.from({ length: 4 }, () => new Vector4(0, 0, -99, 0)) },
+    uCalm: { value: Array.from({ length: 4 }, () => new Vector4(0, 0, -9, -9)) }, uWide: { value: 1 }, uScreen: { value: new Vector2(1, 1) },
     uFog: { value: new Vector2(14, 30) }, uFogColor: { value: new Color('#0b1416') },
   };
 
   /* ---------- Tło, podłoga, klocki ---------- */
 
   const sky = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
-    uniforms: { uScreen: { value: new Vector2(1, 1) }, uSpot: { value: new Vector2(0.5, 0.5) }, uTime: shared.uTime, uPulse: { value: 0 } },
+    uniforms: { uScreen: shared.uScreen, uSpot: { value: new Vector2(0.5, 0.5) }, uTime: shared.uTime, uPulse: { value: 0 } },
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 1., 1.); }', fragmentShader: skyFragment, depthTest: false, depthWrite: false,
   }));
   sky.renderOrder = -3;
@@ -396,6 +480,7 @@ export function startScene(canvas, sections, { still, onRep }) {
   // Gdy klocków jest za dużo, wypada równo co któryś, a nie cały koniec kształtu.
   const fit = (list) => (list.length <= COUNT ? list : Array.from({ length: COUNT }, (_, i) => list[Math.floor((i * list.length) / COUNT)]));
   cubes.setAttribute('aLogo', attribute(fit(logoShape()), 0));
+  cubes.setAttribute('aBarbell', attribute(fit(barbellShape()), 611));
   cubes.setAttribute('aBars', attribute(fit(barShape()), 1301));
   cubes.setAttribute('aBody', attribute(fit(bodyShape()), 2903, true));
   cubes.setAttribute('aCells', attribute(fit(calendarShape()), 4507));
@@ -403,6 +488,7 @@ export function startScene(canvas, sections, { still, onRep }) {
   cubes.setAttribute('aRand', new InstancedBufferAttribute(Float32Array.from({ length: COUNT * 4 }, (_, i) => noise(i * 1.37 + 5)), 4));
   const morph = {
     uFrom: { value: 0 }, uTo: { value: 0 }, uMix: { value: 0 }, uCells: { value: 0 }, uSize: { value: SIZES },
+    uLoad: { value: [0, 0, 0] }, uLift: { value: 0 }, uScan: { value: -9 },
     uBones: { value: Array.from({ length: 13 }, () => new Matrix4()) },
   };
   const cubeMesh = (flip) => {
@@ -439,11 +525,32 @@ export function startScene(canvas, sections, { still, onRep }) {
   const line = new Mesh(new TubeGeometry(growth, 160, 0.034, 8), glow('#bdf6ff', 1.7));
   const comet = new Mesh(new SphereGeometry(0.13, 24, 16), glow('#ffffff', 2.2));
   scene.add(trail, line, comet);
+  // Szkielet, który widzi kamera: kości i stawy świecą przez sylwetkę.
+  const skeleton = Array.from({ length: 22 }, (_, i) => {
+    const mesh = new Mesh(comet.geometry, new MeshBasicMaterial({ color: new Color(i < 10 ? '#d9fbff' : '#facc15').multiplyScalar(i < 10 ? 1.1 : 1.6), transparent: true, depthTest: false }));
+    mesh.renderOrder = 5;
+    scene.add(mesh);
+    return mesh;
+  });
+  const UP = new Vector3(0, 1, 0);
+  function drawSkeleton(p, seen) {
+    skeleton.forEach((m) => { m.visible = seen > 0.01; m.material.opacity = seen; });
+    if (seen <= 0.01) return;
+    const neck = p.hip.clone().addScaledVector(p.dir, 0.5);
+    const bones = [[p.hip, neck], [p.sl, p.sr], [p.sl, p.el], [p.el, p.free], [p.sr, p.er], [p.er, p.hand], [p.hl, p.kl], [p.kl, p.al], [p.hr, p.kr], [p.kr, p.ar]];
+    bones.forEach(([from, to], i) => {
+      const d = new Vector3().subVectors(to, from);
+      skeleton[i].position.copy(from).add(to).multiplyScalar(BODY / 2);
+      skeleton[i].scale.set(0.13, (d.length() * BODY) / 0.26, 0.13);
+      skeleton[i].quaternion.setFromUnitVectors(UP, d.normalize());
+    });
+    [neck, p.sl, p.sr, p.el, p.er, p.hand, p.hl, p.hr, p.kl, p.kr, p.al, p.ar].forEach((at, i) => { skeleton[i + 10].position.copy(at).multiplyScalar(BODY); skeleton[i + 10].scale.setScalar(0.42); });
+  }
   const reveal = (mesh, part) => { const n = mesh.geometry.index.count; mesh.visible = part > 0.003; mesh.geometry.setDrawRange(0, Math.floor((clamp(part) * n) / 48) * 48); };
 
   /* ---------- Fale i dotyk ---------- */
 
-  let ringAt = 0, burstAt = -99, shakeAt = -99, time = 0;
+  let ringAt = 0, burstAt = -99, shakeAt = -99, shakePower = 1, time = 0;
   const ring = (x, z, power) => { Object.assign(shared.uRings.value[ringAt++ % 4], { x, y: z, z: time, w: power }); };
   const pointer = { x: 0, y: 0, on: 0, goal: 0 }, eased = { x: 0, y: 0 };
   function follow(ev) {
@@ -458,25 +565,28 @@ export function startScene(canvas, sections, { still, onRep }) {
     addEventListener('click', (ev) => {
       if (ev.target.closest('a, button, header, #cover, .pass') || time - burstAt < 0.7) return;
       burstAt = shakeAt = time;
+      shakePower = 1;
       ring(0, 0, 1.3);
     });
   }
 
   /* ---------- Klatka ---------- */
 
-  let width = 0, height = 0, stage = still ? 0 : null, began = 0, landed = still, reps = 0, lastBeat = 0, last = 0, cells = 0;
+  let sharp = 1, slow = 0, drawn = 0, before = 0, settled = false, width = 0, height = 0, stage = still ? 0 : null, began = 0, landed = still, reps = 0, lastBeat = 0, last = 0, cells = 0;
+  let loaded = 0, plates = -1, lift = 0, fall = 0, speed = 0, stageWas = 0;
   const eye = new Vector3(), aim = new Vector3(), spotAt = new Vector3();
 
   function resize() {
     width = innerWidth;
     height = canvas.clientHeight;
-    const ratio = Math.min(devicePixelRatio, phone ? 1.5 : 1.75);
+    const ratio = Math.min(devicePixelRatio, phone ? 1.5 : 1.75) * sharp;
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     composer.setPixelRatio(ratio);
     composer.setSize(width, height);
     bloom.setSize((width * ratio) / 2, (height * ratio) / 2);
-    sky.material.uniforms.uScreen.value.set(width * ratio, height * ratio);
+    shared.uScreen.value.set(width * ratio, height * ratio);
+    shared.uWide.value = width / height;
     camera.aspect = width / height;
   }
 
@@ -489,8 +599,67 @@ export function startScene(canvas, sections, { still, onRep }) {
     return i === centers.length - 1 ? i : i - centers[i] / (centers[i + 1] - centers[i]);
   }
 
+  // Gdzie na ekranie jest teraz tekst. Karnet na końcu ma własne tło.
+  const range = document.createRange();
+  function findText() {
+    const boxes = [];
+    for (const section of sections.slice(0, -1)) {
+      const frame = section.getBoundingClientRect();
+      if (frame.bottom < 0 || frame.top > innerHeight) continue;
+      const calm = section.querySelectorAll('.calm');
+      for (const el of calm.length ? calm : [section.firstElementChild]) {
+        range.selectNodeContents(el);
+        const box = range.getBoundingClientRect();
+        if (box.bottom > 0 && box.top < innerHeight) boxes.push(box);
+      }
+    }
+    shared.uCalm.value.forEach((v, i) => {
+      const box = boxes[i];
+      if (box) v.set(((box.left + box.right) / width) - 1, 1 - (box.top + box.bottom) / height, box.width / width, box.height / height);
+      else v.set(0, 0, -9, -9);
+    });
+  }
+
+  /** Talerze zakłada przewijanie. Gdy są wszystkie, sztanga spada na podłogę. */
+  function loadBar(seen) {
+    const box = sections[1].getBoundingClientRect(), goal = still ? 3 : clamp((-box.top / (box.height - innerHeight) - 0.22) / 0.46) * 3;
+    loaded += (goal - loaded) * (still ? 1 : 1 - Math.exp(-last * 9));
+    const load = morph.uLoad.value;
+    for (let i = 0; i < 3; i++) load[i] = smooth(0, 0.92, loaded - i);
+    const now = load.filter((v) => v > 0.97).length;
+    if (now !== plates) {
+      if (now > plates && now > 0 && seen > 0.9) { ring(-3, 0, 0.5); ring(3, 0, 0.5); shakeAt = time; shakePower = 0.5; }
+      plates = now;
+      onLoad?.(now, LOAD[now]);
+    }
+    if (still) lift = 0;
+    else if (now < 3) { lift += (0.5 - lift) * (1 - Math.exp(-last * 5)); fall = 0; }
+    else if (lift > 0 || fall !== 0) {
+      fall -= 17 * last;
+      lift += fall * last;
+      if (lift <= 0) {
+        if (fall < -2 && seen > 0.9) { ring(0, 0, 1.9 * Math.min(1, -fall / 4)); shakeAt = time; shakePower = -fall / 2.4; }
+        lift = 0;
+        fall = fall < -1.2 ? -fall * 0.3 : 0;
+      }
+    }
+    morph.uLift.value = lift;
+  }
+
+  const pin = new Vector3(), pinAt = new Vector3();
+  function tag(el, at, text, seen, left = 0.5) {
+    if (!el) return;
+    el.style.opacity = seen;
+    if (seen < 0.01) return;
+    if (el.textContent !== text) el.textContent = text;
+    pin.copy(at).project(camera);
+    const size = el.offsetWidth, before = size * left + 12, after = size * (1 - left) + 12;
+    el.style.transform = `translate(${clamp((pin.x + 1) * width / 2, before, width - after).toFixed(1)}px, ${((1 - pin.y) * height / 2).toFixed(1)}px) translate(${-100 * left}%, -100%)`;
+  }
+
   function draw() {
-    const a = Math.min(Math.floor(stage), 4), b = Math.min(a + 1, 4), raw = stage - a;
+    findText();
+    const a = Math.min(Math.floor(stage), 5), b = Math.min(a + 1, 5), raw = stage - a;
     // Kształt stoi, dopóki tekst sekcji jest na ekranie.
     const f = smooth(0.3, 0.7, raw), here = (k) => (a === k ? 1 - f : b === k ? f : 0);
     const intro = still ? 9 : time - began;
@@ -509,24 +678,28 @@ export function startScene(canvas, sections, { still, onRep }) {
     eased.y += (pointer.y - eased.y) * 0.06;
 
     // Powtórzenie: szybki zryw, chwila na górze, spokojny powrót.
-    const beat = still ? 0.45 : (time / REP_SECONDS) % 1, body = here(2);
+    const beat = still ? 0.45 : (time / REP_SECONDS) % 1, body = here(3);
+    if (here(1) > 0) loadBar(here(1));
     const rep = smooth(0.04, 0.34, beat) * (1 - smooth(0.58, 0.97, beat));
     if (body > 0) setBones(morph.uBones.value, rep);
+    const form = pose(rep), seen = smooth(0.96, 1, body);
+    drawSkeleton(form, seen);
+    morph.uScan.value = seen > 0 && !still ? 2.1 + Math.sin(time * 1.1) * 2.3 : -9;
     if (body > 0.95) {
       if (lastBeat < 0.34 && beat >= 0.34) { onRep?.(++reps); ring(0, 0, 0.95); }
     } else if (body === 0) reps = 0;
     lastBeat = beat;
     reveal(trail, body < 0.97 ? 0 : beat < 0.34 ? rep : 1);
 
-    const chart = smooth(0.75, 1, here(1));
+    const chart = smooth(0.75, 1, here(2));
     reveal(line, chart);
     comet.visible = chart > 0.01;
     if (comet.visible) comet.position.copy(growth.getPointAt(clamp(chart, 0.001, 0.999)));
 
     // Kalendarz wypełnia się, a potem stoi pełny.
-    cells = here(3) > 0.9 ? Math.min(1.2, cells + (still ? 2 : last * 0.42)) : here(3) === 0 ? -0.1 : cells;
+    cells = here(4) > 0.9 ? Math.min(1.2, cells + (still ? 2 : last * 0.42)) : here(4) === 0 ? -0.1 : cells;
     morph.uCells.value = cells;
-    fill.value = here(4);
+    fill.value = here(5);
 
     const VA = VIEWS[a], VB = VIEWS[b], wide = width > 900;
     eye.lerpVectors(VA.from, VB.from, f);
@@ -538,12 +711,12 @@ export function startScene(canvas, sections, { still, onRep }) {
     eye.applyAxisAngle(new Vector3(0, 1, 0), orbit);
     camera.position.copy(aim).add(eye);
     camera.position.y = Math.max(0.7, camera.position.y - eased.y * 0.5);
-    const shake = Math.exp(-(time - shakeAt) * 6) * 0.09;
+    const shake = Math.exp(-(time - shakeAt) * 6) * 0.09 * shakePower;
     if (!still && shake > 0.001) camera.position.add(new Vector3(Math.sin(time * 71), Math.cos(time * 83), 0).multiplyScalar(shake));
     camera.lookAt(aim);
     const distance = camera.position.distanceTo(aim);
     shared.uFog.value.set(distance * 1.05, distance * 2.1);
-    const end = clamp(stage - 3), x = wide ? lerp(VA.shift, VB.shift, f) : 0, y = wide ? end * 0.225 : 0.2 + end * 0.085;
+    const end = clamp(stage - 4), x = wide ? lerp(VA.shift, VB.shift, f) : 0, y = wide ? end * 0.225 : 0.235 + end * 0.05;
     camera.setViewOffset(width, height, -x * width, y * height, width, height);
     camera.updateMatrixWorld();
     shared.uRayFrom.value.copy(camera.position);
@@ -551,6 +724,16 @@ export function startScene(canvas, sections, { still, onRep }) {
     spotAt.copy(aim).project(camera);
     sky.material.uniforms.uSpot.value.set(spotAt.x / 2 + 0.5, spotAt.y / 2 + 0.5);
     sky.material.uniforms.uPulse.value = Math.exp(-(time - shakeAt) * 2.2) + shared.uBurst.value;
+
+    tag(tags.kilos, comet.position, `${Math.round(lerp(8200, 14600, chart) / 100) * 100} kg`.replace(/(\d)(\d{3}) /, '$1\u00a0$2 '), smooth(0.2, 0.5, chart), 0.86);
+    const bend = Math.round((form.dir.angleTo(new Vector3().subVectors(form.kr, form.hr)) * 180) / Math.PI);
+    tag(tags.hip, pinAt.copy(form.hip).multiplyScalar(BODY).add(new Vector3(0, 0.1, 0)), `Biodra ${bend}°`, seen);
+    const week = clamp(Math.ceil(cells * 16), 1, 16);
+    tag(tags.week, pinAt.set((week - 8.5) * 0.64, 5, 0.3), week === 16 ? 'Ten tydzień' : `Tydzień ${week}`, here(4) > 0.99 && cells > 0 ? 1 : 0);
+
+    speed += (Math.abs(stage - stageWas) / Math.max(last, 0.008) - speed) * 0.15;
+    stageWas = stage;
+    warp.uniforms.uPower.value = still ? 0 : Math.min(0.05, speed * 0.012 * Math.sin(f * Math.PI) + shared.uBurst.value * 0.03 + (shake > 0.001 ? shake * 0.16 : 0));
     composer.render();
   }
 
@@ -568,7 +751,19 @@ export function startScene(canvas, sections, { still, onRep }) {
     if (Math.abs(goal - stage) < 0.0004) stage = goal;
     // Sekcje z pełnym tłem zasłaniają scenę, więc nie ma czego rysować.
     const cover = document.querySelector('#cover').getBoundingClientRect();
-    if (cover.top > 0 || cover.bottom < innerHeight) draw();
+    const shown = cover.top > 0 || cover.bottom < innerHeight;
+    if (shown) draw();
+    // Gdy sprzęt nie nadąża, scena traci trochę ostrości zamiast płynności.
+    // Jeśli to nic nie dało, ekran sam ma limit klatek (np. oszczędzanie baterii), więc ostrość wraca.
+    if (still || !shown || settled || time - began < 3) return void (slow = drawn = 0);
+    slow += last;
+    if (++drawn === 40) {
+      const pace = slow / 40;
+      if (before && pace > before * 0.92) { sharp /= 0.75; settled = true; resize(); }
+      else if (pace > 0.021 && sharp > 0.5) { before = pace; sharp *= 0.75; resize(); }
+      else before = 0;
+      slow = drawn = 0;
+    }
   }
 
   resize();
