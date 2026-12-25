@@ -1,78 +1,112 @@
-// Jedna scena 3D na całą stronę. 112 klocków (16 tygodni × 7 dni) i 13 kulek ze
-// znaku GymHabit układa się w kolejne rzeczy: logo, wykres, sylwetkę, kalendarz.
+// Jedna scena 3D na całą stronę: tysiące klocków, które przy przewijaniu składają
+// się w logo, wykres, ćwiczącą sylwetkę i kalendarz. Ruch klocków liczy karta graficzna.
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Fog, Group, InstancedMesh, Mesh,
-  MeshPhysicalMaterial, MeshStandardMaterial, SphereGeometry, CylinderGeometry,
-  TorusGeometry, TubeGeometry, Curve, CatmullRomCurve3, Matrix4, Vector3, Quaternion, Euler,
-  Color, DirectionalLight, HemisphereLight, PMREMGenerator, PCFShadowMap,
-  RoundedBoxGeometry, RoomEnvironment,
+  WebGLRenderer, Scene, PerspectiveCamera, Mesh, ShaderMaterial, MeshBasicMaterial,
+  InstancedBufferGeometry, InstancedBufferAttribute, PlaneGeometry, SphereGeometry, TubeGeometry,
+  CatmullRomCurve3, Curve, Matrix4, Vector2, Vector3, Vector4, Color, WebGLRenderTarget, HalfFloatType,
+  RoundedBoxGeometry, EffectComposer, RenderPass, UnrealBloomPass, OutputPass,
 } from './vendor/three.js';
 
-const COLS = 16, ROWS = 7, COUNT = COLS * ROWS;
-const TEAL = '#5cd0dc', TILE = '#2b5f66', WHITE = '#f2f5f6', TRAIL = '#facc15';
-const LEVELS = ['#16343a', '#1f525a', '#2b7a84', '#40a8b4', '#5cd0dc'].map((c) => new Color(c));
-
+const COUNT = 9000;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 // Stały szum: ten sam układ przy każdym wejściu.
 const noise = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
-/* ---------- Układy klocków ---------- */
+/* ---------- Kształty z klocków: [x, y, z, kolor] ---------- */
+// Kolor od 0 (ciemny kafelek) do 1 (turkus), 2 to biel.
 
-const logo = (x, y, z = 0) => new Vector3((x - 128) / 64, (256 - y) / 64 + 0.12, z);
+const sdBox = (x, y, z, a, b, c, r) => {
+  const qx = Math.abs(x) - a + r, qy = Math.abs(y) - b + r, qz = Math.abs(z) - c + r;
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
+};
+const sdCapsule = (x, y, z, a, b, ra, rb) => {
+  const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2];
+  const h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz));
+  return Math.hypot(px - bx * h, py - by * h, pz - bz * h) - lerp(ra, rb, h);
+};
+
+/** Klocki siatki o boku [h], które leżą na powierzchni bryły. */
+function shell(out, sd, min, max, h, color, extra = []) {
+  for (let x = min[0]; x <= max[0]; x += h) for (let y = min[1]; y <= max[1]; y += h) for (let z = min[2]; z <= max[2]; z += h) {
+    const d = sd(x, y, z);
+    if (d <= 0 && d > -h * 1.05) out.push([x, y, z, color, ...extra]);
+  }
+}
+
+const mark = (x, y, z = 0) => [(x - 128) / 64, (256 - y) / 64 + 0.35, z];
+const L = mark(35, 159, 0.12), M = mark(97, 221, 0.12), R = mark(221, 35, 0.12);
 const LOGO_TILES = [[35, 35], [97, 35], [159, 35], [35, 97], [97, 97], [221, 159], [159, 221], [221, 221]];
-// Klocki z rogów podłogi, żeby pod znakiem nie było dziur.
-const LOGO_INDEX = new Map([0, 1, 2, 16, 17, 95, 110, 111].map((i, k) => [i, k]));
 
-function floor(i, pitch, color, height = 0.12) {
-  const c = i % COLS, r = Math.floor(i / COLS);
-  return {
-    p: new Vector3((c - 7.5) * pitch, height / 2 - 0.12, (r - 3) * pitch),
-    s: new Vector3(pitch * 0.86, height, pitch * 0.86), color,
-  };
+function logoShape() {
+  const out = [], h = 0.083;
+  for (const t of LOGO_TILES) {
+    const [cx, cy] = mark(...t);
+    shell(out, (x, y, z) => sdBox(x - cx, y - cy, z, 0.39, 0.39, 0.22, 0.14), [cx - 0.373, cy - 0.373, -0.2], [cx + 0.4, cy + 0.4, 0.22], h, 0.4);
+  }
+  const box = (p, r) => [p.map((v) => v - r), p.map((v) => v + r)];
+  const ball = (p, color) => shell(out, (x, y, z) => Math.hypot(x - p[0], y - p[1], z - p[2]) - 0.484, ...box(p, 0.49), h, color);
+  const rod = (a, b) => shell(out, (x, y, z) => Math.max(sdCapsule(x, y, z, a, b, 0.25, 0.25), 0.44 - Math.hypot(x - a[0], y - a[1], z - a[2]), 0.44 - Math.hypot(x - b[0], y - b[1], z - b[2])),
+    a.map((v, i) => Math.min(v, b[i]) - 0.3), a.map((v, i) => Math.max(v, b[i]) + 0.3), h, 1);
+  ball(L, 1); ball(M, 1); ball(R, 2); rod(L, M); rod(M, R);
+  return out;
 }
 
-function logoTile(i, floorColor) {
-  const k = LOGO_INDEX.get(i);
-  if (k === undefined) return floor(i, 0.97, floorColor);
-  return { p: logo(...LOGO_TILES[k]), s: new Vector3(0.78, 0.78, 0.42), color: new Color(TILE) };
+const barHeight = (c, r) => clamp(0.1 + (c / 15) * 0.62 + (noise(c + r * 16) - 0.45) * 0.4 - Math.abs(r - 3) * 0.05, 0.05, 1) * 3.4;
+function barShape() {
+  const out = [], h = 0.18;
+  for (let c = 0; c < 16; c++) for (let r = 0; r < 7; r++) {
+    const top = Math.max(1, Math.round(barHeight(c, r) / h));
+    for (let y = 0; y < top; y++) for (let i = 0; i < 9; i++) {
+      if (i === 4 && y < top - 1) continue;
+      out.push([(c - 7.5) * 0.64 + ((i % 3) - 1) * h, y * h + h / 2 + 0.08, (r - 3) * 0.64 + (Math.floor(i / 3) - 1) * h, 0.1 + 0.9 * (y / 19) ** 0.8]);
+    }
+  }
+  return out;
 }
 
-function bar(i) {
-  const c = i % COLS, r = Math.floor(i / COLS);
-  const v = clamp(0.12 + (c / 15) * 0.55 + (noise(i) - 0.45) * 0.42 - Math.abs(r - 3) * 0.05, 0.03, 1);
-  return floor(i, 0.62, LEVELS[clamp(Math.round(v * 5), 0, 4)], 0.12 + v * 2.7);
+const cellLevel = (c, r) => clamp(Math.floor(noise(c + r * 16 + 7) * 3.2 + (c / 15) * 2.2), 0, 4) / 4;
+function calendarShape() {
+  const out = [], h = 0.109;
+  for (let c = 0; c < 16; c++) for (let r = 0; r < 7; r++) {
+    const level = cellLevel(c, r);
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 2; k++) {
+      out.push([(c - 7.5) * 0.64 + (i - 2) * h, 4.5 - r * 0.64 + (j - 2) * h, k * h + level * 0.32, level]);
+    }
+  }
+  return out;
 }
 
-function calendar(i) {
-  const c = i % COLS, r = Math.floor(i / COLS);
-  const level = clamp(Math.floor(noise(i + 7) * 3.2 + (c / 15) * 2.2), 0, 4);
-  return {
-    p: new Vector3((c - 7.5) * 0.62, 4.15 - r * 0.62, 0),
-    s: new Vector3(0.53, 0.53, 0.16 + level * 0.07), color: LEVELS[level],
-  };
+/* ---------- Sylwetka: części ciała w układach kości ---------- */
+
+const BODY = 2.05;
+const PART = { torso: 0, head: 1, thighL: 2, thighR: 3, shinL: 4, shinR: 5, armL: 6, armR: 7, foreL: 8, foreR: 9, footL: 10, footR: 11, bell: 12 };
+function bodyShape() {
+  const out = [], h = 0.0265;
+  const add = (part, sd, min, max, color) => shell(out, sd, min, max, h, color, [PART[part]]);
+  const limb = (part, length, bulges, color = 1) => add(part, (x, y, z) => Math.min(...bulges.map(([y0, y1, r0, r1, dx = 0]) => sdCapsule(x, y, z, [dx, y0, 0], [dx, y1, 0], r0, r1))),
+    [-0.13, -0.09, -0.13], [0.14, length + 0.09, 0.13], color);
+  // Tułów: biodra, talia, klatka z plecami.
+  add('torso', (x, y, z) => {
+    const t = clamp(y / 0.52), wide = lerp(0.135, 0.205, smooth(0.25, 0.85, t)) - 0.022 * Math.sin(clamp(t * 2.2) * Math.PI), deep = lerp(0.1, 0.125, smooth(0.3, 0.8, t));
+    const e = Math.hypot(x / deep, z / wide);
+    return Math.max((e - 1) * deep, -0.06 - y, y - 0.56 + 0.35 * z * z * 4);
+  }, [-0.14, -0.07, -0.23], [0.15, 0.57, 0.23], 0.85);
+  add('head', (x, y, z) => Math.min(Math.hypot((x - 0.02) / 0.105, (y - 0.25) / 0.13, z / 0.088) - 1, (Math.hypot(x, z) - 0.055 + Math.max(0, y - 0.16) * 5) / 0.1) * 0.1, [-0.12, 0.0, -0.1], [0.14, 0.39, 0.1], 1);
+  for (const s of ['L', 'R']) {
+    limb('thigh' + s, 0.45, [[0.02, 0.25, 0.092, 0.084, 0.012], [0.25, 0.45, 0.08, 0.056]], 0.8);
+    limb('shin' + s, 0.45, [[0, 0.16, 0.054, 0.06, -0.014], [0.16, 0.44, 0.058, 0.034]], 0.8);
+    limb('arm' + s, 0.32, [[0, 0.05, 0.07, 0.066], [0.05, 0.2, 0.05, 0.054, 0.01], [0.2, 0.32, 0.05, 0.038]]);
+    limb('fore' + s, 0.31, [[0, 0.12, 0.042, 0.046], [0.12, 0.28, 0.044, 0.027], [0.3, 0.34, 0.04, 0.036]]);
+    add('foot' + s, (x, y, z) => sdBox(x - 0.06, y, z, 0.14, 0.04, 0.05, 0.03), [-0.1, -0.04, -0.05], [0.21, 0.05, 0.05], 2);
+  }
+  add('bell', (x, y, z) => {
+    const ball = Math.hypot(x, y + 0.17, z) - 0.135, ring = Math.hypot(Math.hypot(x, y + 0.015) - 0.085, z) - 0.024;
+    return Math.min(ball, ring);
+  }, [-0.14, -0.31, -0.14], [0.15, 0.12, 0.14], 2);
+  return out;
 }
-
-const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-const TILES = [
-  range(COUNT, (i) => logoTile(i, LEVELS[0])),
-  range(COUNT, bar),
-  range(COUNT, (i) => floor(i, 0.62, LEVELS[noise(i) > 0.8 ? 1 : 0])),
-  range(COUNT, calendar),
-  range(COUNT, (i) => logoTile(i, LEVELS[1 + Math.floor(noise(i + 3) * 3.99)])),
-];
-
-/* ---------- Kulki i łączniki ---------- */
-
-// 0-2 lewa noga (kostka, kolano, biodro), 3-5 prawa, 6-7 barki, 8-9 lewa ręka, 10-11 prawa, 12 głowa
-const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6], [3, 7], [6, 7], [6, 8], [8, 9], [7, 10], [10, 11]];
-// Do której z trzech kulek znaku trafia każdy staw: 0 lewa, 1 dolna, 2 górna biała.
-const SIGN = [0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 2, 2, 2];
-const HAND = 11, HEAD = 12;
-
-const onSign = (a, b, c) => SIGN.map((k) => [a, b, c][k].clone());
-const SIGN_POINTS = [logo(35, 159, 0.1), logo(97, 221, 0.1), logo(221, 35, 0.1)];
 
 /** Trzeci punkt trójkąta o bokach [l1] i [l2]: łokieć albo kolano. */
 function joint(a, b, l1, l2, bend) {
@@ -84,223 +118,461 @@ function joint(a, b, l1, l2, bend) {
 }
 
 const handPath = new CatmullRomCurve3([
-  [-0.2, 0.52, 0.02], [0.2, 0.72, 0.08], [0.46, 1.15, 0.16], [0.34, 1.7, 0.2], [0.03, 2.12, 0.2],
+  [-0.2, 0.52, 0.02], [0.2, 0.72, 0.08], [0.46, 1.15, 0.16], [0.34, 1.7, 0.22], [0.03, 2.12, 0.24],
 ].map((p) => new Vector3(...p)));
+const FORWARD = new Vector3(1, 0, 0), SIDE = new Vector3(0, 0, 1);
 
 /** Rwanie kettlebell: 0 to ciężar między nogami, 1 to ręka nad głową. */
 function pose(s) {
   const up = smooth(0, 0.6, s), lean = (1 - up) * 1.1;
-  const hipY = lerp(0.68, 0.93, up), hipX = lerp(-0.3, 0, up);
   const dir = new Vector3(Math.sin(lean), Math.cos(lean), 0);
-  const hip = (z) => new Vector3(hipX, hipY, z);
-  const shoulder = (z) => hip(z).addScaledVector(dir, 0.55);
-  const ankle = (z) => new Vector3(0, 0.07, z);
-  const forward = new Vector3(1, 0, 0);
-  const hl = hip(-0.11), hr = hip(0.11), sl = shoulder(-0.2), sr = shoulder(0.2);
-  const al = ankle(-0.24), ar = ankle(0.24);
-  const hand = handPath.getPoint(s);
-  const reach = new Vector3().subVectors(hand, sr);
+  const hip = (z) => new Vector3(lerp(-0.3, 0, up), lerp(0.7, 0.94, up), z);
+  const shoulder = (z) => hip(z).addScaledVector(dir, 0.5);
+  const hl = hip(-0.1), hr = hip(0.1), sl = shoulder(-0.22), sr = shoulder(0.22);
+  const al = new Vector3(0, 0.08, -0.24), ar = new Vector3(0, 0.08, 0.24);
+  const hand = handPath.getPoint(s), reach = new Vector3().subVectors(hand, sr);
   if (reach.length() > 0.62) hand.copy(sr).addScaledVector(reach.normalize(), 0.62);
-  const free = sl.clone().add(new Vector3(lerp(-0.25, 0.08, up), -0.46, -0.3));
-  const points = [
-    al, joint(hl, al, 0.45, 0.45, forward), hl, hr, joint(hr, ar, 0.45, 0.45, forward), ar,
-    sl, sr, joint(sl, free, 0.31, 0.31, new Vector3(-1, 0, -0.4)), free,
-    joint(sr, hand, 0.32, 0.31, new Vector3(-0.3, -0.2, 1)), hand,
-    hip(0).addScaledVector(dir, 0.55).add(new Vector3(lean * 0.05, 0.27, 0)),
-  ];
-  const fore = new Vector3().subVectors(hand, points[10]).normalize();
-  const bell = hand.clone().addScaledVector(fore, 0.17).lerp(hand.clone().add(new Vector3(-0.13, -0.09, 0.09)), smooth(0.7, 1, s));
-  return { points: points.map((p) => p.multiplyScalar(BODY)), bell: bell.multiplyScalar(BODY) };
+  const free = sl.clone().add(new Vector3(lerp(-0.25, 0.1, up), -0.46, -0.3));
+  return {
+    lean, dir, hip: hip(0), hl, hr, kl: joint(hl, al, 0.45, 0.45, FORWARD), kr: joint(hr, ar, 0.45, 0.45, FORWARD), al, ar, sl, sr,
+    el: joint(sl, free, 0.31, 0.31, new Vector3(-1, 0, -0.4)), er: joint(sr, hand, 0.32, 0.31, new Vector3(-0.3, -0.2, 1)), free, hand,
+  };
 }
-const BODY = 1.85;
 
-const JOINTS = [
-  { points: () => onSign(...SIGN_POINTS), r: 0.484, bone: 0.25 },
-  { points: () => onSign(new Vector3(-4.3, 1.5, 0), new Vector3(-1.4, 1.05, 0), new Vector3(4.65, 3.75, 0)).map((p) => p.setZ(2.1)), r: 0.21, bone: 0.075 },
-  { points: (s) => pose(s).points, r: 0.13, bone: 0.075 },
-  { points: () => onSign(...SIGN_POINTS.map((p) => p.clone().multiplyScalar(0.42).add(new Vector3(4.1, 0.1, 0.75)))), r: 0.2, bone: 0.105 },
-  { points: () => onSign(...SIGN_POINTS), r: 0.484, bone: 0.25 },
-];
+function frameAt(m, origin, toward) {
+  const y = toward.clone().normalize(), z = SIDE.clone().addScaledVector(y, -SIDE.dot(y)).normalize(), x = new Vector3().crossVectors(y, z);
+  return m.makeBasis(x.multiplyScalar(BODY), y.multiplyScalar(BODY), z.multiplyScalar(BODY)).setPosition(origin.clone().multiplyScalar(BODY));
+}
+function setBones(bones, s) {
+  const p = pose(s), v = (a, b) => new Vector3().subVectors(b, a);
+  frameAt(bones[0], p.hip, p.dir);
+  frameAt(bones[1], p.hip.clone().addScaledVector(p.dir, 0.53), p.dir.clone().lerp(new Vector3(0, 1, 0), 0.6));
+  [[p.hl, p.kl], [p.hr, p.kr], [p.kl, p.al], [p.kr, p.ar], [p.sl, p.el], [p.sr, p.er], [p.el, p.free], [p.er, p.hand]].forEach(([a, b], i) => frameAt(bones[i + 2], a, v(a, b)));
+  frameAt(bones[10], p.al.clone().setY(0.045), new Vector3(0, 1, 0));
+  frameAt(bones[11], p.ar.clone().setY(0.045), new Vector3(0, 1, 0));
+  // Ciężar wisi na przedłużeniu ręki, a u góry przewraca się na przedramię.
+  const out = v(p.er, p.hand).normalize().negate(), rest = new Vector3(0.75, 0.55, -0.6).normalize();
+  frameAt(bones[12], p.hand, out.lerp(rest, smooth(0.72, 1, s)));
+}
+
+/* ---------- Shadery ---------- */
+
+const COMMON = /* glsl */ `
+  uniform float uTime, uBurst, uPointerPower;
+  uniform vec3 uRayFrom, uRayDir;
+  uniform vec4 uRings[4];
+  mat3 spin(vec3 a, float t) {
+    float c = cos(t), s = sin(t), k = 1. - c;
+    return mat3(c + a.x*a.x*k, a.x*a.y*k + a.z*s, a.x*a.z*k - a.y*s, a.x*a.y*k - a.z*s, c + a.y*a.y*k, a.y*a.z*k + a.x*s, a.x*a.z*k + a.y*s, a.y*a.z*k - a.x*s, c + a.z*a.z*k);
+  }
+  // Fala po uderzeniu: x, z środka, czas startu, siła.
+  float ripple(vec2 p) {
+    float sum = 0.;
+    for (int i = 0; i < 4; i++) {
+      float age = uTime - uRings[i].z;
+      if (age < 0. || age > 4.) continue;
+      float d = distance(p, uRings[i].xy) - age * 7.;
+      sum += exp(-d * d * 1.1) * exp(-age * 1.15) * uRings[i].w;
+    }
+    return sum;
+  }`;
+
+const cubeVertex = /* glsl */ `
+  attribute vec4 aLogo, aBars, aBody, aCells, aRand;
+  attribute float aPart;
+  uniform mat4 uBones[13];
+  uniform float uFrom, uTo, uMix, uIntro, uFlip, uCells;
+  uniform float uSize[5];
+  varying vec3 vNormal, vWorld;
+  varying float vTone, vGlow;
+  ${COMMON}
+  vec4 shape(float k) {
+    if (k < .5 || k > 3.5) return aLogo;
+    if (k < 1.5) return aBars;
+    if (k < 2.5) return vec4((uBones[int(aPart + .5)] * vec4(aBody.xyz, 1.)).xyz, aBody.w);
+    vec4 c = aCells;
+    // Tygodnie zapalają się po kolei, kolumna za kolumną.
+    float week = (c.x + 5.) / 10.;
+    float lit = smoothstep(week - .02, week + .05, uCells);
+    float flash = exp(-pow((week - uCells) * 14., 2.));
+    c.z = c.z * lit + flash * .55;
+    c.w = c.w < -.5 ? c.w : mix(0., c.w, lit) + flash * .5 * step(.1, c.w);
+    return c;
+  }
+  void main() {
+    vec4 A = shape(uFrom), B = shape(uTo);
+    float t = smoothstep(0., 1., clamp(uMix * 1.7 - aRand.x * .7, 0., 1.)), air = sin(t * 3.14159);
+    vec3 p = mix(A.xyz, B.xyz, t);
+    float tone = mix(max(A.w, 0.), max(B.w, 0.), t);
+    // Klocki bez miejsca w kształcie krążą dookoła jako drobiny.
+    float mote = mix(step(A.w, -.5), step(B.w, -.5), t);
+    float size = mix(uSize[int(uFrom + .5)], uSize[int(uTo + .5)], t);
+    vec3 drift = vec3(sin(uTime * .21 + aRand.y * 40.) , sin(uTime * .33 + aRand.z * 50.), cos(uTime * .25 + aRand.w * 60.));
+    p += drift * mote * .7;
+    size *= mix(1., .13 + aRand.z * .2, mote) * (1. - air * .5);
+
+    // Przejście: wir, który rozrywa stary kształt i składa nowy.
+    float turn = air * (1.4 + aRand.y * 2.6);
+    p.xz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * p.xz;
+    p.xz *= 1. + air * (.25 + aRand.z * 1.1);
+    p.y += air * (aRand.w - .25) * 3.2;
+
+    // Wejście: galaktyka drobin zwija się w logo.
+    float born = smoothstep(0., 1., clamp(uIntro * 1.8 - aRand.x * .8, 0., 1.)), out_ = 1. - born;
+    float arm = aRand.y * 6.283 + out_ * 5., far = 3. + aRand.z * 11.;
+    p = mix(vec3(cos(arm) * far, 2. + (aRand.w - .5) * 5. * aRand.x, sin(arm) * far), p, born);
+
+    // Dotknięcie rozsadza bryłę, a kursor rozsuwa klocki.
+    vec3 away = normalize(p - vec3(0., 2., 0.) + (aRand.xyz - .5) * 1.6);
+    p += away * uBurst * (1.2 + aRand.y * 4.2);
+    vec3 rel = p - uRayFrom, off = rel - uRayDir * dot(rel, uRayDir);
+    float near = exp(-dot(off, off) * 2.6) * uPointerPower * (1. - air);
+    p += normalize(off + (aRand.xyz - .5) * .3 + 1e-4) * near * (.16 + aRand.w * .55) - uRayDir * near * .35;
+
+    float wild = clamp(air + out_ + uBurst * 1.4 + near * .6 + mote, 0., 1.);
+    mat3 rot = spin(normalize(aRand.yzw - .5 + 1e-3), wild * (3. + aRand.x * 7.) + mote * uTime * (.4 + aRand.x));
+    float wave = ripple(p.xz);
+    p.y += wave * .22 * exp(-max(p.y, 0.) * .5);
+    vec3 world = p + rot * position * size * (1. + near * .25);
+    vNormal = rot * normal;
+    world.y *= uFlip; vNormal.y *= uFlip;
+    vWorld = world;
+    vTone = tone;
+    vGlow = air * .12 + out_ * .16 + near * .5 + uBurst * .22 + mote * .35 * (.5 + .5 * sin(uTime * 1.3 + aRand.x * 30.)) + wave * .3
+      + (air + out_ + uBurst) * .9 * step(.9, aRand.w);
+    // Klocki tuż przed kamerą znikają, zamiast zasłaniać tekst.
+    float gap = distance(cameraPosition, p);
+    world = mix(p * vec3(1., uFlip, 1.), world, smoothstep(3., 6., gap));
+    gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
+  }`;
+
+const cubeFragment = /* glsl */ `
+  uniform float uFlip;
+  uniform vec2 uFog;
+  uniform vec3 uFogColor;
+  varying vec3 vNormal, vWorld;
+  varying float vTone, vGlow;
+  void main() {
+    vec3 n = normalize(vNormal), v = normalize(cameraPosition - vWorld);
+    vec3 dark = vec3(.02, .1, .118), teal = vec3(.107, .63, .716), white = vec3(.62, .67, .68);
+    vec3 base = vTone > 1. ? mix(teal, white, vTone - 1.) : mix(dark, teal, vTone * vTone * .75 + vTone * .25);
+    vec3 key = normalize(vec3(-.45, .8, .6));
+    float light = max(dot(n, key), 0.), fill = max(dot(n, normalize(vec3(.8, .1, .35))), 0.);
+    float shine = pow(clamp(dot(n, normalize(key + v)), 0., 1.), 38.);
+    float edge = pow(1. - clamp(dot(n, v), 0., 1.), 3.);
+    vec3 color = base * (.2 + light * 1.05 + fill * .28) + shine * .3 + vec3(.1, .62, .72) * edge * .3;
+    // Wygładzanie krawędzi wychodzi poza zakres, stąd przycięcia: jeden zły piksel rozlałby się w plamę światła.
+    float glow = clamp(vGlow, 0., 1.6);
+    color += mix(vec3(.12, .85, 1.), vec3(.75, 1., 1.), clamp(glow - .6, 0., 1.)) * glow * .8;
+    // Jasne kafelki lekko świecą same z siebie.
+    color += teal * smoothstep(.7, 1., vTone) * (1. - step(1.2, vTone)) * .1;
+    float fog = smoothstep(uFog.x, uFog.y, distance(cameraPosition, vWorld));
+    color = mix(color, uFogColor, fog);
+    float alpha = 1.;
+    if (uFlip < 0.) { if (vWorld.y > 0.) discard; color *= .7; alpha = exp(vWorld.y * .75); }
+    gl_FragColor = vec4(clamp(color, 0., 3.), alpha);
+  }`;
+
+const floorVertex = /* glsl */ `
+  attribute vec3 aSpot;
+  uniform float uFill, uIntro;
+  varying vec3 vNormal, vWorld;
+  varying float vLight, vTop;
+  ${COMMON}
+  void main() {
+    vec3 p = position * vec3(.88, .3, .88);
+    vec2 spot = aSpot.xy;
+    float wave = ripple(spot);
+    // Kursor świeci na podłogę tam, gdzie jego promień w nią trafia.
+    float k = uRayDir.y < -.02 ? -uRayFrom.y / uRayDir.y : 1e4;
+    vec2 hit = uRayFrom.xz + uRayDir.xz * k;
+    float near = exp(-dot(spot - hit, spot - hit) * .28) * uPointerPower;
+    float calm = sin(spot.x * .35 + uTime * .7) * sin(spot.y * .4 - uTime * .5);
+    p.y += -.17 + calm * .05 + wave * .75 + near * .28;
+    p.xz += spot;
+    vWorld = p; vNormal = normal; vTop = step(.5, normal.y);
+    float filled = step(aSpot.z, uFill * .62) * (.35 + .65 * fract(aSpot.z * 37.));
+    vLight = wave * 1.2 + near * .55 + filled * .55 + step(.955, aSpot.z) * (.12 + .12 * sin(uTime + aSpot.z * 900.));
+    gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+  }`;
+
+const floorFragment = /* glsl */ `
+  uniform vec2 uFog;
+  uniform float uIntro;
+  varying vec3 vNormal, vWorld;
+  varying float vLight, vTop;
+  void main() {
+    vec3 v = normalize(cameraPosition - vWorld);
+    float light = max(dot(vNormal, normalize(vec3(-.45, .8, .6))), 0.);
+    vec3 color = vec3(.004, .014, .017) * (.35 + light * 1.1);
+    color += vec3(.09, .3, .35) * pow(1. - clamp(dot(vNormal, v), 0., 1.), 4.) * .25;
+    // Światło sceny na podłodze, najmocniejsze pod bryłą.
+    color += vec3(.01, .085, .1) * exp(-dot(vWorld.xz, vWorld.xz) * .045) * light;
+    color += vec3(.07, .52, .61) * clamp(vLight, 0., 1.8) * (.35 + .65 * clamp(vTop, 0., 1.));
+    float d = distance(cameraPosition, vWorld);
+    float alpha = (1. - smoothstep(uFog.x * 1.05, uFog.y * 1.05, d)) * mix(1., .82, clamp(vTop, 0., 1.)) * smoothstep(0., .5, uIntro);
+    gl_FragColor = vec4(clamp(color, 0., 3.), alpha);
+  }`;
+
+const skyFragment = /* glsl */ `
+  uniform vec2 uScreen, uSpot;
+  uniform float uTime, uPulse;
+  void main() {
+    vec2 q = gl_FragCoord.xy / uScreen;
+    float wide = uScreen.x / uScreen.y;
+    vec3 color = mix(vec3(.0045, .021, .025), vec3(.002, .0036, .0043), smoothstep(0., 1., (q.x + 1. - q.y) * .72));
+    vec2 d = (q - uSpot) * vec2(wide, 1.);
+    color += vec3(.003, .034, .041) * exp(-dot(d, d) * 5.) * (1. + uPulse * 1.8);
+    // Snopy światła z góry.
+    vec2 top = (q - vec2(uSpot.x - .1, 1.35)) * vec2(wide, 1.);
+    float a = atan(top.x, -top.y);
+    float rays = pow(.5 + .5 * sin(a * 23. + uTime * .13), 3.) * pow(.5 + .5 * sin(a * 11. - uTime * .09), 2.);
+    color += vec3(.008, .07, .082) * rays * exp(-length(top) * 1.5) * .9;
+    color += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 340.;
+    gl_FragColor = vec4(color, 1.);
+  }`;
 
 /* ---------- Kamera ---------- */
 
 // shift: przesunięcie obrazu w bok na szerokim ekranie, żeby zostało miejsce na tekst.
 const VIEWS = [
-  { from: [-4.2, 3.1, 11.5], to: [0, 1.95, 0], shift: 0.2 },
-  { from: [-8.8, 6.4, 14.5], to: [0, 1.3, 0], shift: -0.25 },
-  { from: [5.2, 2.5, 9], to: [0, 1.95, 0], shift: 0.2 },
-  { from: [-9.5, 3.2, 14.5], to: [0, 2.2, 0], shift: -0.25 },
-  { from: [3.8, 3.9, 21], to: [0, 1.2, 0], shift: 0 },
+  { from: [-3.6, 2.5, 10.4], to: [0, 2.15, 0], shift: 0.21 },
+  { from: [-8.4, 5.6, 12.4], to: [0.6, 1.5, 0], shift: -0.25 },
+  { from: [4.6, 1.3, 7.6], to: [0, 2.25, 0], shift: 0.2 },
+  { from: [-8.6, 2.6, 13], to: [0, 2.45, 0], shift: -0.24 },
+  { from: [3, 2.3, 17], to: [0, 1.4, 0], shift: 0 },
 ].map((v) => ({ from: new Vector3(...v.from), to: new Vector3(...v.to), shift: v.shift }));
+const SIZES = [0.0815, 0.17, 0.0262 * BODY, 0.103, 0.0815];
+const REP_SECONDS = 2.6;
 
 /** Rysuje scenę i trzyma ją w zgodzie z przewijaniem strony. */
-export function startScene(canvas, sections, { still }) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
+export function startScene(canvas, sections, { still, onRep }) {
+  const renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' });
+  const phone = matchMedia('(pointer: coarse)').matches;
+  const scene = new Scene(), camera = new PerspectiveCamera(36, 1, 0.1, 90);
+  const composer = new EffectComposer(renderer, new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: phone ? 2 : 4 }));
+  const bloom = new UnrealBloomPass(new Vector2(4, 4), 0.34, 0.6, 0.8);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
 
-  const scene = new Scene();
-  scene.fog = new Fog('#10191b', 13, 25);
-  const pmrem = new PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.24;
-  const camera = new PerspectiveCamera(33, 1, 0.1, 60);
-  const world = new Group();
-  scene.add(world, new HemisphereLight('#9deaf4', '#0b1416', 0.8));
-  const sun = new DirectionalLight('#ffffff', 2.1);
-  sun.position.set(-5, 9, 7);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 5;
-  sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.03;
-  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -6, near: 1, far: 28 });
-  scene.add(sun);
+  const shared = {
+    uTime: { value: 0 }, uBurst: { value: 0 }, uPointerPower: { value: 0 }, uIntro: { value: still ? 1 : 0 },
+    uRayFrom: { value: new Vector3() }, uRayDir: { value: new Vector3(0, 0, -1) },
+    uRings: { value: Array.from({ length: 4 }, () => new Vector4(0, 0, -99, 0)) },
+    uFog: { value: new Vector2(14, 30) }, uFogColor: { value: new Color('#0b1416') },
+  };
 
-  const instanced = (geometry, material, count) => {
-    const mesh = new InstancedMesh(geometry, material, count);
-    mesh.castShadow = mesh.receiveShadow = true;
+  /* ---------- Tło, podłoga, klocki ---------- */
+
+  const sky = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+    uniforms: { uScreen: { value: new Vector2(1, 1) }, uSpot: { value: new Vector2(0.5, 0.5) }, uTime: shared.uTime, uPulse: { value: 0 } },
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 1., 1.); }', fragmentShader: skyFragment, depthTest: false, depthWrite: false,
+  }));
+  sky.renderOrder = -3;
+
+  const cubes = new InstancedBufferGeometry();
+  const cube = new RoundedBoxGeometry(1, 1, 1, 1, 0.12);
+  cubes.index = cube.index;
+  cubes.setAttribute('position', cube.attributes.position);
+  cubes.setAttribute('normal', cube.attributes.normal);
+  cubes.instanceCount = COUNT;
+  const parts = new Float32Array(COUNT);
+  const attribute = (list, start, isBody) => {
+    const data = new Float32Array(COUNT * 4), step = 7919; // krok względnie pierwszy z COUNT miesza kolejność
+    for (let i = 0; i < COUNT; i++) {
+      const k = (i * step + start) % COUNT;
+      const item = k < list.length ? list[k] : null;
+      if (item) { data.set(item.slice(0, 4), i * 4); if (isBody) parts[i] = item[4]; }
+      else {
+        const a = noise(i + start) * 6.283, r = 3 + noise(i * 3 + start) * 7;
+        // Drobiny sylwetki są w układzie tułowia, więc mają mniejsze liczby.
+        const scale = isBody ? 1 / BODY : 1;
+        data.set([Math.cos(a) * r * scale, (noise(i * 5 + start) * 6 - (isBody ? 1.8 : 0)) * scale, Math.sin(a) * r * scale, -1], i * 4);
+      }
+    }
+    return new InstancedBufferAttribute(data, 4);
+  };
+  // Gdy klocków jest za dużo, wypada równo co któryś, a nie cały koniec kształtu.
+  const fit = (list) => (list.length <= COUNT ? list : Array.from({ length: COUNT }, (_, i) => list[Math.floor((i * list.length) / COUNT)]));
+  cubes.setAttribute('aLogo', attribute(fit(logoShape()), 0));
+  cubes.setAttribute('aBars', attribute(fit(barShape()), 1301));
+  cubes.setAttribute('aBody', attribute(fit(bodyShape()), 2903, true));
+  cubes.setAttribute('aCells', attribute(fit(calendarShape()), 4507));
+  cubes.setAttribute('aPart', new InstancedBufferAttribute(parts, 1));
+  cubes.setAttribute('aRand', new InstancedBufferAttribute(Float32Array.from({ length: COUNT * 4 }, (_, i) => noise(i * 1.37 + 5)), 4));
+  const morph = {
+    uFrom: { value: 0 }, uTo: { value: 0 }, uMix: { value: 0 }, uCells: { value: 0 }, uSize: { value: SIZES },
+    uBones: { value: Array.from({ length: 13 }, () => new Matrix4()) },
+  };
+  const cubeMesh = (flip) => {
+    const mesh = new Mesh(cubes, new ShaderMaterial({ uniforms: { ...shared, ...morph, uFlip: { value: flip } }, vertexShader: cubeVertex, fragmentShader: cubeFragment, transparent: flip < 0, side: 2 }));
     mesh.frustumCulled = false;
-    world.add(mesh);
+    mesh.renderOrder = flip < 0 ? -2 : 1;
     return mesh;
   };
-  const gloss = { roughness: 0.28, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.25 };
-  const tiles = instanced(new RoundedBoxGeometry(1, 1, 1, 4, 0.17), new MeshPhysicalMaterial({ ...gloss, roughness: 0.42 }), COUNT);
-  const joints = instanced(new SphereGeometry(1, 40, 28), new MeshPhysicalMaterial(gloss), 13);
-  const bones = instanced(new CylinderGeometry(1, 1, 1, 32), new MeshPhysicalMaterial({ ...gloss, color: TEAL }), BONES.length);
-  range(13, (i) => joints.setColorAt(i, new Color(SIGN[i] === 2 && i !== 10 && i !== HEAD ? WHITE : TEAL)));
+  const reflection = cubeMesh(-1);
 
-  const bell = new Group();
-  const iron = new MeshPhysicalMaterial({ ...gloss, color: WHITE });
-  const ball = new Mesh(new SphereGeometry(0.25, 40, 28), iron);
-  const handle = new Mesh(new TorusGeometry(0.15, 0.045, 16, 40), iron);
-  handle.position.y = 0.25;
-  ball.castShadow = handle.castShadow = true;
-  bell.add(ball, handle);
-  world.add(bell);
+  const floor = new InstancedBufferGeometry(), tile = new RoundedBoxGeometry(1, 1, 1, 2, 0.1), spots = [];
+  for (let x = -26; x <= 26; x++) for (let z = -24; z <= 20; z++) spots.push(x, z, noise(x * 57 + z * 131));
+  floor.index = tile.index;
+  floor.setAttribute('position', tile.attributes.position);
+  floor.setAttribute('normal', tile.attributes.normal);
+  floor.setAttribute('aSpot', new InstancedBufferAttribute(new Float32Array(spots), 3));
+  floor.instanceCount = spots.length / 3;
+  const fill = { value: 0 };
+  const floorMesh = new Mesh(floor, new ShaderMaterial({ uniforms: { ...shared, uFill: fill }, vertexShader: floorVertex, fragmentShader: floorFragment, transparent: true }));
+  floorMesh.frustumCulled = false;
+  floorMesh.renderOrder = -1;
+  scene.add(sky, reflection, floorMesh, cubeMesh(1));
 
+  /* ---------- Świetlne linie ---------- */
+
+  const glow = (color, power) => new MeshBasicMaterial({ color: new Color(color).multiplyScalar(power) });
   class HandTrail extends Curve {
-    getPoint(t, target = new Vector3()) { return target.copy(pose(t).points[HAND]); }
+    getPoint(t, target = new Vector3()) { return target.copy(pose(t).hand).multiplyScalar(BODY); }
   }
-  const trailGeometry = new TubeGeometry(new HandTrail(), 90, 0.035, 10);
-  const trail = new Mesh(trailGeometry, new MeshStandardMaterial({ color: TRAIL, emissive: TRAIL, emissiveIntensity: 0.55 }));
-  world.add(trail);
+  const trail = new Mesh(new TubeGeometry(new HandTrail(), 120, 0.03, 8), glow('#facc15', 2.2));
+  // Linia wzrostu nad wykresem: tydzień po tygodniu, przed słupkami.
+  const weeks = Array.from({ length: 16 }, (_, c) => new Vector3((c - 7.5) * 0.64, 0.7 + (c / 15) ** 1.35 * 2.9 + (noise(c + 40) - 0.5) * 0.4, 2.6));
+  const growth = new CatmullRomCurve3(weeks);
+  const line = new Mesh(new TubeGeometry(growth, 160, 0.034, 8), glow('#bdf6ff', 1.7));
+  const comet = new Mesh(new SphereGeometry(0.13, 24, 16), glow('#ffffff', 2.2));
+  scene.add(trail, line, comet);
+  const reveal = (mesh, part) => { const n = mesh.geometry.index.count; mesh.visible = part > 0.003; mesh.geometry.setDrawRange(0, Math.floor((clamp(part) * n) / 48) * 48); };
+
+  /* ---------- Fale i dotyk ---------- */
+
+  let ringAt = 0, burstAt = -99, shakeAt = -99, time = 0;
+  const ring = (x, z, power) => { Object.assign(shared.uRings.value[ringAt++ % 4], { x, y: z, z: time, w: power }); };
+  const pointer = { x: 0, y: 0, on: 0, goal: 0 }, eased = { x: 0, y: 0 };
+  function follow(ev) {
+    pointer.x = (ev.clientX / innerWidth) * 2 - 1;
+    pointer.y = 1 - (ev.clientY / innerHeight) * 2;
+    pointer.goal = 1;
+  }
+  if (!still) {
+    addEventListener('pointermove', follow, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => (pointer.goal = 0));
+    for (const end of ['pointerup', 'pointercancel']) addEventListener(end, (ev) => { if (ev.pointerType !== 'mouse') pointer.goal = 0; });
+    addEventListener('click', (ev) => {
+      if (ev.target.closest('a, button, #demo') || time - burstAt < 0.7) return;
+      burstAt = shakeAt = time;
+      ring(0, 0, 1.3);
+    });
+  }
 
   /* ---------- Klatka ---------- */
 
-  const m = new Matrix4(), q = new Quaternion(), e = new Euler(), p = new Vector3(), s = new Vector3(), color = new Color();
-  const Y = new Vector3(0, 1, 0), eye = new Vector3(), aim = new Vector3();
-  let width = 0, height = 0, stage = still ? 0 : null, started = 0, px = 0, py = 0, rx = 0, ry = 0;
+  let width = 0, height = 0, stage = still ? 0 : null, began = 0, landed = still, reps = 0, lastBeat = 0, last = 0, cells = 0;
+  const eye = new Vector3(), aim = new Vector3(), spotAt = new Vector3();
 
   function resize() {
     width = innerWidth;
     height = canvas.clientHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    const ratio = Math.min(devicePixelRatio, phone ? 1.5 : 1.75);
+    renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
+    composer.setPixelRatio(ratio);
+    composer.setSize(width, height);
+    bloom.setSize((width * ratio) / 2, (height * ratio) / 2);
+    sky.material.uniforms.uScreen.value.set(width * ratio, height * ratio);
     camera.aspect = width / height;
   }
 
-  /** Numer sekcji z ułamkiem. Układ stoi, dopóki tekst sekcji jest na środku. */
+  /** Numer sekcji z ułamkiem, bez wygładzania. */
   function target() {
     const mid = innerHeight / 2;
     const centers = sections.map((el) => { const b = el.getBoundingClientRect(); return b.top + b.height / 2 - mid; });
     if (centers[0] >= 0) return 0;
     const i = centers.findLastIndex((c) => c <= 0);
-    if (i === centers.length - 1) return i;
-    return i + smooth(0.25, 0.75, -centers[i] / (centers[i + 1] - centers[i]));
+    return i === centers.length - 1 ? i : i - centers[i] / (centers[i + 1] - centers[i]);
   }
 
-  function draw(now) {
-    const a = Math.floor(stage), b = Math.min(a + 1, TILES.length - 1), f = stage - a;
-    const intro = still ? 9 : (now - started) / 1000;
+  function draw() {
+    const a = Math.min(Math.floor(stage), 4), b = Math.min(a + 1, 4), raw = stage - a;
+    // Kształt stoi, dopóki tekst sekcji jest na ekranie.
+    const f = smooth(0.3, 0.7, raw), here = (k) => (a === k ? 1 - f : b === k ? f : 0);
+    const intro = still ? 9 : time - began;
+    shared.uTime.value = time;
+    shared.uIntro.value = clamp(intro / 2.3);
+    if (!landed && intro > 2) { landed = true; ring(0, 0, 1.5); shakeAt = time; }
+    morph.uFrom.value = a;
+    morph.uTo.value = b;
+    morph.uMix.value = f;
 
-    for (let i = 0; i < COUNT; i++) {
-      const A = TILES[a][i], B = TILES[b][i], n = noise(i + 50);
-      const t = smooth(0, 1, clamp(f * 1.5 - ((i % COLS) / 15) * 0.35 - n * 0.15));
-      const drop = still ? 1 : smooth(0, 1, clamp((intro - 0.1 - n * 0.7) / 0.8));
-      const hop = Math.sin(t * Math.PI);
-      p.lerpVectors(A.p, B.p, t);
-      p.y += hop * (0.5 + n * 1.3) + (1 - drop) * (3 + n * 4);
-      s.lerpVectors(A.s, B.s, t).multiplyScalar(Math.max(drop, 0.001));
-      q.setFromEuler(e.set(hop * (n - 0.5) * 2.4 + (1 - drop) * 2, hop * (noise(i + 9) - 0.5) * 2.4, (1 - drop) * (n - 0.5) * 3));
-      tiles.setMatrixAt(i, m.compose(p, q, s));
-      tiles.setColorAt(i, color.lerpColors(A.color, B.color, t));
-    }
-    tiles.instanceMatrix.needsUpdate = tiles.instanceColor.needsUpdate = true;
+    const since = time - burstAt;
+    shared.uBurst.value = since < 3 ? 1.05 * since * 5 * Math.exp(1 - since * 5) : 0;
+    pointer.on += (pointer.goal - pointer.on) * 0.09;
+    shared.uPointerPower.value = pointer.on;
+    eased.x += (pointer.x - eased.x) * 0.06;
+    eased.y += (pointer.y - eased.y) * 0.06;
 
-    // Powtórzenie trwa 3 s: szybki zryw, chwila na górze, spokojny powrót.
-    const beat = still ? 0.45 : (now / 3000) % 1;
-    const rep = smooth(0.04, 0.36, beat) * (1 - smooth(0.6, 0.98, beat));
-    const JA = JOINTS[a], JB = JOINTS[b], PA = JA.points(rep), PB = JB.points(rep), t = smooth(0, 1, f);
-    const points = PA.map((v, i) => v.lerp(PB[i], t));
-    // Na wejściu znak rysuje się od lewej kulki.
-    if (intro < 2.4) {
-      const first = smooth(1, 1.35, intro), second = smooth(1.35, 2, intro);
-      const [L, M, R] = SIGN_POINTS, low = L.clone().lerp(M, first), top = low.clone().lerp(R, second);
-      points.forEach((v, i) => { if (a === 0 && f < 0.01) v.copy([L, low, top][SIGN[i]]); });
-    }
-    const body = a === 2 ? 1 - t : b === 2 ? t : 0;
-    const grow = still ? 1 : smooth(0.7, 1.1, intro);
-    const radius = lerp(JA.r, JB.r, t) * grow, bone = lerp(JA.bone, JB.bone, t) * grow;
-    q.identity();
-    points.forEach((v, i) => {
-      const own = i === HEAD ? lerp(0.96, 1.9, body) : i === 10 ? 0.97 : 1;
-      joints.setMatrixAt(i, m.compose(v, q, s.setScalar(Math.max(radius * own, 0.0001))));
-    });
-    joints.instanceMatrix.needsUpdate = true;
-    BONES.forEach(([from, to], i) => {
-      p.subVectors(points[to], points[from]);
-      const length = p.length();
-      q.setFromUnitVectors(Y, length > 0.001 ? p.divideScalar(length) : Y);
-      const mid = p.copy(points[from]).add(points[to]).multiplyScalar(0.5);
-      bones.setMatrixAt(i, m.compose(mid, q, s.set(bone, Math.max(length, 0.0001), bone)));
-    });
-    bones.instanceMatrix.needsUpdate = true;
+    // Powtórzenie: szybki zryw, chwila na górze, spokojny powrót.
+    const beat = still ? 0.45 : (time / REP_SECONDS) % 1, body = here(2);
+    const rep = smooth(0.04, 0.34, beat) * (1 - smooth(0.58, 0.97, beat));
+    if (body > 0) setBones(morph.uBones.value, rep);
+    if (body > 0.95) {
+      if (lastBeat < 0.34 && beat >= 0.34) { onRep?.(++reps); ring(0, 0, 0.95); }
+    } else if (body === 0) reps = 0;
+    lastBeat = beat;
+    reveal(trail, body < 0.97 ? 0 : beat < 0.34 ? rep : 1);
 
-    bell.visible = trail.visible = body > 0.6;
-    if (bell.visible) {
-      const now3 = pose(rep);
-      bell.position.copy(now3.bell);
-      bell.quaternion.setFromUnitVectors(Y, p.subVectors(now3.points[HAND], now3.bell).normalize());
-      bell.scale.setScalar(smooth(0.6, 1, body));
-      const count = trailGeometry.index.count;
-      trailGeometry.setDrawRange(0, body < 0.98 ? 0 : beat > 0.36 ? count : Math.floor((rep * count) / 60) * 60);
-    }
+    const chart = smooth(0.75, 1, here(1));
+    reveal(line, chart);
+    comet.visible = chart > 0.01;
+    if (comet.visible) comet.position.copy(growth.getPointAt(clamp(chart, 0.001, 0.999)));
+
+    // Kalendarz wypełnia się, a potem stoi pełny.
+    cells = here(3) > 0.9 ? Math.min(1.2, cells + (still ? 2 : last * 0.42)) : here(3) === 0 ? -0.1 : cells;
+    morph.uCells.value = cells;
+    fill.value = here(4);
 
     const VA = VIEWS[a], VB = VIEWS[b], wide = width > 900;
-    eye.lerpVectors(VA.from, VB.from, t);
-    aim.lerpVectors(VA.to, VB.to, t);
-    const back = wide ? Math.max(1, 1.55 / camera.aspect) : clamp(1.02 / camera.aspect, 1.15, 2.1);
-    camera.position.copy(aim).add(eye.sub(aim).multiplyScalar(back));
+    eye.lerpVectors(VA.from, VB.from, f);
+    aim.lerpVectors(VA.to, VB.to, f);
+    const back = wide ? Math.max(1, 1.5 / camera.aspect) : clamp(0.98 / camera.aspect, 1.1, 2.2);
+    // Kamera wlatuje w środek chmury, a w spoczynku wolno krąży.
+    eye.sub(aim).multiplyScalar(back * (1 - 0.14 * Math.sin(f * Math.PI)) * (1 + (1 - clamp(intro / 2.6)) * 0.5));
+    const orbit = (raw - f) * 0.9 + (still ? 0 : Math.sin(time * 0.23) * 0.07) + eased.x * 0.12;
+    eye.applyAxisAngle(new Vector3(0, 1, 0), orbit);
+    camera.position.copy(aim).add(eye);
+    camera.position.y = Math.max(0.7, camera.position.y - eased.y * 0.5);
+    const shake = Math.exp(-(time - shakeAt) * 6) * 0.09;
+    if (!still && shake > 0.001) camera.position.add(new Vector3(Math.sin(time * 71), Math.cos(time * 83), 0).multiplyScalar(shake));
     camera.lookAt(aim);
-    // Mgła zaczyna się za środkiem układu, żeby nie gasiła jego kolorów.
     const distance = camera.position.distanceTo(aim);
-    scene.fog.near = distance;
-    scene.fog.far = distance * 1.9;
-    const last = clamp(stage - 3);
-    const x = wide ? lerp(VA.shift, VB.shift, t) : 0, y = wide ? last * 0.24 : 0.2;
+    shared.uFog.value.set(distance * 1.05, distance * 2.1);
+    const end = clamp(stage - 3), x = wide ? lerp(VA.shift, VB.shift, f) : 0, y = wide ? end * 0.2 : 0.2;
     camera.setViewOffset(width, height, -x * width, y * height, width, height);
-    world.rotation.set(ry * 0.08, rx * 0.22, 0);
-    renderer.render(scene, camera);
+    camera.updateMatrixWorld();
+    shared.uRayFrom.value.copy(camera.position);
+    shared.uRayDir.value.set(pointer.x, pointer.y, 0.5).unproject(camera).sub(camera.position).normalize();
+    spotAt.copy(aim).project(camera);
+    sky.material.uniforms.uSpot.value.set(spotAt.x / 2 + 0.5, spotAt.y / 2 + 0.5);
+    sky.material.uniforms.uPulse.value = Math.exp(-(time - shakeAt) * 2.2) + shared.uBurst.value;
+    composer.render();
   }
 
   function frame(now) {
     if (document.hidden) return;
+    last = clamp(now / 1000 - time, 0, 0.1);
+    time = still ? 5 : now / 1000;
     const goal = target();
-    if (stage === null) { stage = goal; started = goal < 0.5 ? now : now - 9000; }
-    stage += (goal - stage) * (still ? 1 : 0.11);
-    if (Math.abs(goal - stage) < 0.0005) stage = goal;
-    rx += (px - rx) * 0.06;
-    ry += (py - ry) * 0.06;
+    if (stage === null) {
+      stage = goal;
+      began = goal < 0.5 ? time : time - 9;
+      landed = goal >= 0.5;
+    }
+    stage += (goal - stage) * (still ? 1 : 1 - Math.exp(-last * 7));
+    if (Math.abs(goal - stage) < 0.0004) stage = goal;
     // Sekcja z przykładową aplikacją zasłania scenę, więc nie ma czego rysować.
     const cover = document.querySelector('#demo').getBoundingClientRect();
-    if (cover.top > 0 || cover.bottom < innerHeight) draw(now);
+    if (cover.top > 0 || cover.bottom < innerHeight) draw();
   }
 
   resize();
   addEventListener('resize', () => { resize(); if (still) frame(0); });
-  if (still) addEventListener('scroll', () => frame(0), { passive: true });
-  else addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse') { px = (ev.clientX / innerWidth) * 2 - 1; py = (ev.clientY / innerHeight) * 2 - 1; } });
-  if (still) frame(0);
+  if (still) { addEventListener('scroll', () => frame(0), { passive: true }); frame(0); }
   else renderer.setAnimationLoop(frame);
 }

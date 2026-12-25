@@ -36,6 +36,7 @@
         <a class="button" href="#demo">Przeklikaj trening</a>
         <a class="plain" href="#pobierz">Jak pobrać</a>
       </div>
+      <p class="poke">Stuknij w logo, żeby je rozbić.</p>
     </div>
   </section>
 
@@ -49,6 +50,7 @@
 
   <section class="scene left">
     <div class="copy">
+      <p class="reps" aria-hidden="true"><b id="reps">0</b> powt.</p>
       <h2>Telefon liczy i patrzy na technikę</h2>
       <p>Oprzyj iPhone'a o butelkę i ćwicz. Kamera rozpoznaje 19 ćwiczeń, liczy powtórzenia i mówi, co poprawić.</p>
       <p>Żółta linia to tor ciężaru. Możesz też wczytać gotowy film.</p>
@@ -99,7 +101,7 @@
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = document.querySelector('#scene');
 import('./scene.js')
-  .then(({ startScene }) => startScene(canvas, [...document.querySelectorAll('.scene')], { still }))
+  .then(({ startScene }) => startScene(canvas, [...document.querySelectorAll('.scene')], { still, onRep: (n) => (document.querySelector('#reps').textContent = n) }))
   .catch((error) => { console.error(error); document.body.classList.add('no-3d'); });
 
 const app = document.querySelector('#app');
@@ -115,11 +117,19 @@ document.querySelector('.tries').addEventListener('click', (event) => {
 // Telefon stoi bokiem, a gdy dojedzie na środek ekranu, obraca się przodem.
 if (!still) {
   const phone = document.querySelector('.phone');
+  let lean = { x: 0, y: 0 };
   const turn = () => {
     const box = phone.parentElement.getBoundingClientRect();
     const away = Math.min(1, Math.max(0, (box.top - innerHeight * 0.12) / (innerHeight * 0.8)));
-    phone.style.transform = away ? `rotateY(${away * -48}deg) rotateX(${away * 14}deg) rotateZ(${away * 5}deg)` : 'none';
+    phone.style.transform = away || lean.x || lean.y ? `rotateY(${away * -58 + lean.x}deg) rotateX(${away * 20 + lean.y}deg) rotateZ(${away * 7}deg)` : 'none';
   };
+  // Kursor obok telefonu lekko go obraca. Nad telefonem stoi prosto, żeby dało się klikać.
+  document.querySelector('#demo').addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    const over = phone.contains(event.target);
+    lean = over ? { x: 0, y: 0 } : { x: (event.clientX / innerWidth - 0.75) * 26, y: (0.5 - event.clientY / innerHeight) * 14 };
+    turn();
+  });
   addEventListener('scroll', turn, { passive: true });
   addEventListener('resize', turn);
   turn();

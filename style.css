@@ -13,7 +13,7 @@
   --edge: clamp(20px, 5vw, 80px);
 }
 * { box-sizing: border-box; margin: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { overflow-x: clip; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
   font: 400 clamp(17px, 1.25vw, 20px)/1.55 Figtree, system-ui, sans-serif;
   color: var(--chalk);
@@ -40,14 +40,16 @@ header { position: absolute; inset: 0 0 auto; display: flex; justify-content: sp
 .button:hover { background: #8be4ed; }
 .button.small { min-height: 44px; padding: 0 20px; border-radius: 14px; font-size: 1rem; }
 /* Przycisk bez adresu jest wyłączony. */
-.button:not([href]) { background: #2b5f66; color: var(--chalk); cursor: default; }
+.button:not([href]) { background: #0f2529; box-shadow: inset 0 0 0 2px var(--teal); color: var(--chalk); cursor: default; }
 .actions:has(#download[href]) + .soon { display: none; }
 .plain { color: inherit; font-weight: 600; text-underline-offset: 0.25em; text-decoration-thickness: 2px; display: inline-flex; align-items: center; min-height: 44px; }
 .plain:hover { text-decoration-thickness: 4px; }
 :focus-visible { outline: 3px solid var(--chalk); outline-offset: 4px; }
 
-.scene { min-height: 150vh; display: flex; align-items: center; padding: 0 var(--edge); }
-#start { min-height: 100vh; min-height: 100svh; }
+.scene { min-height: 210vh; padding: 0 var(--edge); }
+/* Tekst stoi, gdy klocki składają się obok niego. */
+.scene:not(#start, .final) .copy { position: sticky; top: 0; min-height: 100vh; align-content: center; }
+#start { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; }
 .copy { display: grid; gap: 22px; width: min(42%, 660px); }
 .right .copy { margin-left: auto; }
 .copy p { color: var(--mist); }
@@ -71,28 +73,40 @@ header { position: absolute; inset: 0 0 auto; display: flex; justify-content: sp
 
 .phone-stage { perspective: 1300px; }
 .phone {
+  transition: transform .25s ease-out;
   width: 398px; height: min(812px, 88vh); min-height: 600px; padding: 11px; border-radius: 58px; background: #0a0b0c;
   box-shadow: inset 0 0 0 2px #3a4245, 0 40px 70px -24px #06282d99;
 }
 .phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 47px; background: #0b0c0e; }
 
-.final { min-height: 125vh; align-items: flex-end; padding-bottom: 9vh; }
+.final { overflow-x: clip; min-height: 170vh; display: flex; align-items: flex-end; padding-bottom: 7vh; }
+.reps { font: 800 1.6rem/1 Gabarito, system-ui, sans-serif; }
+.copy .reps { color: #facc15; }
+.reps b { font-size: clamp(5rem, 9vw, 9rem); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+#start .poke { font-size: 0.95em; color: var(--mist); }
+.no-3d .poke, .no-3d .reps { display: none; }
 .final .copy { width: min(100%, 720px); margin: 0 auto; justify-items: center; text-align: center; }
+.final .copy { position: relative; }
+.final .copy::before { content: ''; position: absolute; z-index: -1; inset: -6% -22%; background: radial-gradient(closest-side, #0a1214e6 45%, #0a121400); }
 .final .actions { justify-content: center; }
 .final .copy h2 { font-size: clamp(2.8rem, 6.5vw, 6rem); }
 .final .note { font-size: 0.88em; margin-top: 8px; }
 
 @media (max-width: 900px) {
-  .scene { min-height: 135vh; align-items: flex-end; padding-bottom: 0; }
+  .scene { min-height: 190vh; display: flex; align-items: flex-end; padding-bottom: 0; }
   /* Na telefonie obraz jest u góry, a tekst na dole; ciemne tło pod nim go wycisza. */
-  .copy { width: 100%; position: sticky; bottom: 0; padding: 72px 0 40px; gap: 16px; }
+  .copy { width: 100%; padding: 72px 0 40px; gap: 16px; }
+  .scene:not(#start, .final) .copy { top: auto; bottom: 0; min-height: 0; }
+  #start .copy { position: relative; }
+  .reps b { font-size: 4.2rem; }
   .scene:not(.final) .copy::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(var(--edge) * -1); background: linear-gradient(#0f141600, #0f1416e6 34%, var(--night)); }
+  #start { align-items: flex-end; }
   #start .copy { width: 100%; }
-  .final { min-height: 120vh; padding-bottom: 24px; }
-  .final .copy { position: static; }
+  .final { min-height: 160vh; padding-bottom: 24px; }
+  .final .copy::before { inset: 0 -30%; }
   #demo { grid-template-columns: minmax(0, 1fr); padding: 72px 20px; }
   .phone-stage { display: grid; justify-items: center; }
   .phone { width: min(398px, 100%); height: min(780px, 86svh); min-height: 560px; padding: 8px; border-radius: 48px; }
   .phone iframe { border-radius: 40px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .phone { transition: none; } .poke, .reps { display: none; } }
