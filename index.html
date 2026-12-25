@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GymHabit: dziennik treningowy na iPhone'a</title>
+<meta name="description" content="Zapisuje ciężary i przerwy, liczy powtórzenia z kamery i pilnuje nawyków. Bez konta, dane zostają w telefonie. Przeklikaj przykładową wersję w przeglądarce.">
+<meta name="theme-color" content="#12262a">
+<meta property="og:title" content="GymHabit: dziennik treningowy na iPhone'a">
+<meta property="og:description" content="Każda seria zostawia ślad. Przeklikaj przykładową wersję w przeglądarce.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://imicadio.github.io/gymhabit-landing/">
+<meta property="og:image" content="https://imicadio.github.io/gymhabit-landing/img/podglad.jpg">
+<meta property="og:locale" content="pl_PL">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/znak.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/ikona-180.png">
+<link rel="preload" href="fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<header>
+  <a href="#start" class="brand"><img src="img/gymhabit.svg" alt="GymHabit" width="172" height="40"></a>
+  <a href="#pobierz" class="button small">Pobierz</a>
+</header>
+
+<main>
+  <section id="start" class="scene left">
+    <div class="copy">
+      <h1>Każda seria zostawia ślad</h1>
+      <p>GymHabit to dziennik treningowy na iPhone'a. Zapisuje ciężary i przerwy, liczy powtórzenia z kamery i pilnuje nawyków.</p>
+      <div class="actions">
+        <a class="button" href="#demo">Przeklikaj trening</a>
+        <a class="plain" href="#pobierz">Jak pobrać</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene right">
+    <div class="copy">
+      <h2>Widzisz, ile dźwigasz z tygodnia na tydzień</h2>
+      <p>Wpisujesz ciężar i odhaczasz serię. Przerwa zaczyna się odliczać sama, a obok masz wynik z ostatniego razu.</p>
+      <p>Kilogramy sumują się w tydzień, miesiąc i rok. Dwie linie pokazują, czy jesteś przed sobą sprzed tygodnia.</p>
+    </div>
+  </section>
+
+  <section class="scene left">
+    <div class="copy">
+      <h2>Telefon liczy i patrzy na technikę</h2>
+      <p>Oprzyj iPhone'a o butelkę i ćwicz. Kamera rozpoznaje 19 ćwiczeń, liczy powtórzenia i mówi, co poprawić.</p>
+      <p>Żółta linia to tor ciężaru. Możesz też wczytać gotowy film.</p>
+    </div>
+  </section>
+
+  <section class="scene right">
+    <div class="copy">
+      <h2>Szesnaście tygodni nawyków na jednym ekranie</h2>
+      <p>Woda, sen, rozciąganie albo cokolwiek dopiszesz. Im więcej zrobisz danego dnia, tym jaśniejszy kwadrat.</p>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="demo-copy">
+      <h2>Przeklikaj trening tutaj</h2>
+      <p>To działająca wersja przykładowa. Dane są zmyślone, a to, co klikniesz, zostaje w Twojej przeglądarce.</p>
+      <div class="tries" role="group" aria-label="Co pokazać na telefonie">
+        <button data-go="trening">Odhacz serię<span>Ruszy odliczanie przerwy</span></button>
+        <button data-go="zajete">Maszyna zajęta?<span>Zamień na ćwiczenie na tę samą partię</span></button>
+        <button data-go="podsumowanie">Porównaj tygodnie<span>Suma kilogramów i kalendarz</span></button>
+        <button data-go="technika">Policz przysiady<span>Pokaz bez włączania kamery</span></button>
+        <button data-go="nawyki">Zaznacz nawyk<span>Dzisiejszy kwadrat się rozjaśni</span></button>
+      </div>
+      <a class="plain" href="demo/">Otwórz na całym ekranie</a>
+    </div>
+    <div class="phone-stage">
+      <div class="phone"><iframe id="app" src="demo/" title="Przykładowa aplikacja GymHabit" loading="lazy"></iframe></div>
+    </div>
+  </section>
+
+  <section id="pobierz" class="scene final">
+    <div class="copy">
+      <h2>Zacznij od jednej serii</h2>
+      <p>Bez konta, bez reklam i bez internetu. Treningi zostają w Twoim telefonie.</p>
+      <!-- Po ustaleniu adresu: zamienić na przycisk „Pobierz na iPhone'a” z linkiem do TestFlight albo App Store. -->
+      <div class="actions">
+        <a class="button" href="demo/">Otwórz wersję przykładową</a>
+      </div>
+      <p class="note">Wersja na iPhone'a jest jeszcze w testach i nie ma jej w App Store. Przykładową dodasz do ekranu początkowego: w Safari stuknij Udostępnij, a potem „Do ekranu początkowego”.</p>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas = document.querySelector('#scene');
+import('./scene.js')
+  .then(({ startScene }) => startScene(canvas, [...document.querySelectorAll('.scene')], { still }))
+  .catch((error) => { console.error(error); document.body.classList.add('no-3d'); });
+
+const app = document.querySelector('#app');
+document.querySelector('.tries').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  // Pusty adres najpierw, żeby drugie stuknięcie w ten sam przycisk też zadziałało.
+  app.contentWindow.location.replace(new URL('demo/#', location.href));
+  app.contentWindow.location.replace(new URL('demo/#' + button.dataset.go, location.href));
+  if (innerWidth <= 900) app.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+});
+
+// Telefon stoi bokiem, a gdy dojedzie na środek ekranu, obraca się przodem.
+if (!still) {
+  const phone = document.querySelector('.phone');
+  const turn = () => {
+    const box = phone.parentElement.getBoundingClientRect();
+    const away = Math.min(1, Math.max(0, (box.top - innerHeight * 0.12) / (innerHeight * 0.8)));
+    phone.style.transform = away ? `rotateY(${away * -48}deg) rotateX(${away * 14}deg) rotateZ(${away * 5}deg)` : 'none';
+  };
+  addEventListener('scroll', turn, { passive: true });
+  addEventListener('resize', turn);
+  turn();
+}
+</script>
+</body>
+</html>

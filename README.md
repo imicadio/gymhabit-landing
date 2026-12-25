@@ -1,0 +1,10 @@
+# GymHabit: strona i wersja przykładowa
+
+Statyczna strona bez etapu budowania. Pliki z gałęzi `main` publikuje GitHub Pages.
+
+- `index.html`, `style.css`, `scene.js`: strona i scena 3D
+- `demo/`: przykładowa PWA ze zmyślonymi danymi, zapis w `localStorage`
+- `vendor/three.js`: potrzebna część three.js 0.188.0 (MIT), złożona przez esbuild
+- `fonts/`: Gabarito i Figtree (SIL OFL 1.1); `demo/icons.svg`: Material Symbols (Apache 2.0)
+
+Podgląd: `python3 -m http.server` w tym folderze. Test liczenia: `node demo/test.mjs`.

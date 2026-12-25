@@ -1,0 +1,94 @@
+@font-face { font-family: Gabarito; src: url(fonts/gabarito-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 400 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: Gabarito; src: url(fonts/gabarito-latin-wght-normal.woff2) format('woff2'); font-weight: 400 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: Figtree; src: url(fonts/figtree-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: Figtree; src: url(fonts/figtree-latin-wght-normal.woff2) format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+
+:root {
+  --teal: #5cd0dc;
+  --ink: #06282d;
+  --deep: #17393f;
+  --night: #0f1416;
+  --chalk: #f2f5f6;
+  --mist: #b3c8cb;
+  --edge: clamp(20px, 5vw, 80px);
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  font: 400 clamp(17px, 1.25vw, 20px)/1.55 Figtree, system-ui, sans-serif;
+  color: var(--chalk);
+  background: var(--night);
+  overflow-x: clip;
+}
+/* To samo światło co na ikonie aplikacji: turkus w lewym górnym rogu. */
+body::before { content: ''; position: fixed; inset: 0; z-index: -2; background: linear-gradient(135deg, #1a4249, #12262a 38%, var(--night) 72%); }
+#scene { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; }
+.no-3d #scene { display: none; }
+
+h1, h2 { font-family: Gabarito, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.025em; text-wrap: balance; }
+h1 { font-size: clamp(3.3rem, 8.2vw, 8rem); line-height: 0.93; }
+h2 { font-size: clamp(2.3rem, 4.6vw, 4.5rem); line-height: 1; }
+p { max-width: 34em; text-wrap: pretty; }
+
+header { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 22px var(--edge); }
+.brand img { display: block; width: 172px; height: auto; }
+
+.button {
+  display: inline-flex; align-items: center; min-height: 58px; padding: 0 30px; border-radius: 18px;
+  background: var(--teal); color: var(--ink); font: 700 1.1rem Gabarito, system-ui, sans-serif; text-decoration: none;
+}
+.button:hover { background: #8be4ed; }
+.button.small { min-height: 44px; padding: 0 20px; border-radius: 14px; font-size: 1rem; }
+.plain { color: inherit; font-weight: 600; text-underline-offset: 0.25em; text-decoration-thickness: 2px; display: inline-flex; align-items: center; min-height: 44px; }
+.plain:hover { text-decoration-thickness: 4px; }
+:focus-visible { outline: 3px solid var(--chalk); outline-offset: 4px; }
+
+.scene { min-height: 150vh; display: flex; align-items: center; padding: 0 var(--edge); }
+#start { min-height: 100vh; min-height: 100svh; }
+.copy { display: grid; gap: 22px; width: min(42%, 660px); }
+.right .copy { margin-left: auto; }
+.copy p { color: var(--mist); }
+.copy h2 + p, #start p { color: var(--chalk); }
+#start .copy { width: min(48%, 780px); }
+#start p { font-size: 1.15em; max-width: 27em; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 8px; }
+
+#demo { position: relative; overflow-x: clip; background: var(--teal); color: var(--ink); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: clamp(32px, 7vw, 120px); padding: clamp(72px, 10vh, 130px) max(var(--edge), calc((100vw - 1240px) / 2)); }
+.demo-copy { display: grid; gap: 22px; justify-items: start; }
+.demo-copy > p { max-width: 30em; }
+.tries { display: grid; width: min(100%, 470px); margin: 6px 0; }
+.tries button {
+  display: grid; gap: 1px; text-align: left; padding: 13px 18px; margin: 0 -18px; border: 0; border-radius: 16px;
+  background: none; color: inherit; font: 700 1.25rem/1.25 Gabarito, system-ui, sans-serif; cursor: pointer;
+}
+.tries button:hover { background: #ffffff4d; }
+.tries button:active { background: #ffffff80; }
+.tries span { font: 400 0.98rem/1.4 Figtree, system-ui, sans-serif; }
+#demo :focus-visible { outline-color: var(--ink); }
+
+.phone-stage { perspective: 1300px; }
+.phone {
+  width: 398px; height: min(812px, 88vh); min-height: 600px; padding: 11px; border-radius: 58px; background: #0a0b0c;
+  box-shadow: inset 0 0 0 2px #3a4245, 0 40px 70px -24px #06282d99;
+}
+.phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 47px; background: #0b0c0e; }
+
+.final { min-height: 125vh; align-items: flex-end; padding-bottom: 9vh; }
+.final .copy { width: min(100%, 720px); margin: 0 auto; justify-items: center; text-align: center; }
+.final .copy h2 { font-size: clamp(2.8rem, 6.5vw, 6rem); }
+.final .note { font-size: 0.88em; margin-top: 8px; }
+
+@media (max-width: 900px) {
+  .scene { min-height: 135vh; align-items: flex-end; padding-bottom: 0; }
+  /* Na telefonie obraz jest u góry, a tekst na dole; ciemne tło pod nim go wycisza. */
+  .copy { width: 100%; position: sticky; bottom: 0; padding: 72px 0 40px; gap: 16px; }
+  .scene:not(.final) .copy::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(var(--edge) * -1); background: linear-gradient(#0f141600, #0f1416e6 34%, var(--night)); }
+  #start .copy { width: 100%; }
+  .final { min-height: 120vh; padding-bottom: 24px; }
+  .final .copy { position: static; }
+  #demo { grid-template-columns: minmax(0, 1fr); padding: 72px 20px; }
+  .phone-stage { display: grid; justify-items: center; }
+  .phone { width: min(398px, 100%); height: min(780px, 86svh); min-height: 560px; padding: 8px; border-radius: 48px; }
+  .phone iframe { border-radius: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
