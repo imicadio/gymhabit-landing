@@ -39,6 +39,9 @@ header { position: absolute; inset: 0 0 auto; display: flex; justify-content: sp
 }
 .button:hover { background: #8be4ed; }
 .button.small { min-height: 44px; padding: 0 20px; border-radius: 14px; font-size: 1rem; }
+/* Przycisk bez adresu jest wyłączony. */
+.button:not([href]) { background: #2b5f66; color: var(--chalk); cursor: default; }
+.actions:has(#download[href]) + .soon { display: none; }
 .plain { color: inherit; font-weight: 600; text-underline-offset: 0.25em; text-decoration-thickness: 2px; display: inline-flex; align-items: center; min-height: 44px; }
 .plain:hover { text-decoration-thickness: 4px; }
 :focus-visible { outline: 3px solid var(--chalk); outline-offset: 4px; }
@@ -75,6 +78,7 @@ header { position: absolute; inset: 0 0 auto; display: flex; justify-content: sp
 
 .final { min-height: 125vh; align-items: flex-end; padding-bottom: 9vh; }
 .final .copy { width: min(100%, 720px); margin: 0 auto; justify-items: center; text-align: center; }
+.final .actions { justify-content: center; }
 .final .copy h2 { font-size: clamp(2.8rem, 6.5vw, 6rem); }
 .final .note { font-size: 0.88em; margin-top: 8px; }
 
