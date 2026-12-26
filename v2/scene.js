@@ -46,12 +46,20 @@ function wall(o, i, s) {
   const x = (c - 7.5) * 0.62 + (k - 1.5) * 0.115, y = 5.9 - r * 0.66, z = -0.9 + ((c - 7.5) / 7.5) ** 2 * 1.3;
   set(o, x, y - 0.21, z, x, y + 0.21, z, 0.03, on ? 0.13 + 1.6 * lit : 0.11, k / 3);
 }
-const TICK = [new Vector3(-2.3, 4.0, 0), new Vector3(-0.75, 2.45, 0), new Vector3(2.5, 6.1, 0)];
-function tick(o, i, s) {
-  const u = (i >> 2) / 111, layer = (i % 4) - 1.5, first = u < 0.32, t = first ? u / 0.32 : (u - 0.32) / 0.68;
-  const [a, b] = first ? [TICK[0], TICK[1]] : [TICK[1], TICK[2]], len = a.distanceTo(b);
-  const nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len, x = lerp(a.x, b.x, t), y = lerp(a.y, b.y, t), w = 0.46;
-  set(o, x - nx * w, y - ny * w, layer * 0.3, x + nx * w, y + ny * w, layer * 0.3, 0.017, 0.6 + 1.5 * (0.5 + 0.5 * Math.sin(u * 9 - s.time * 2.2 + layer * 0.4)), u);
+// Logo z pliku img/znak.svg (256 x 256) postawione w scenie.
+const LOGO = 0.0196, logoAt = (x, y, z = 0) => new Vector3((x - 128) * LOGO, 4.85 + (128 - y) * LOGO, z);
+const TILES = [[35, 35], [97, 35], [159, 35], [35, 97], [97, 97], [221, 159], [159, 221], [221, 221]];
+const TILE = 50 * LOGO, DEEP = 0.4;
+// Obrys kafelka: 28 odcinków po zaokrąglonym kwadracie.
+const EDGE = Array.from({ length: 28 }, (_, i) => {
+  const q = (i / 28) * TAU, c = Math.cos(q), n = Math.sin(q), l = (Math.abs(c) ** 5 + Math.abs(n) ** 5) ** 0.2;
+  return [(c / l) * (TILE / 2 + 0.05), (n / l) * (TILE / 2 + 0.05)];
+});
+/** Świecące ramki, w które wpadają kafelki: po dwie na kafelek, z przodu i z tyłu. */
+function frames(o, i, s) {
+  const n = (i / 56) | 0, k = i % 28, back = i % 56 >= 28, [a, b] = [EDGE[k], EDGE[(k + 1) % 28]], at = logoAt(...TILES[n]);
+  const z = back ? -DEEP / 2 : DEEP / 2, hit = s.build - landing(n), glow = hit < 0 ? 0.55 : 0.75 + 2.4 * Math.exp(-hit * 3.2);
+  set(o, at.x + a[0], at.y + a[1], z, at.x + b[0], at.y + b[1], z, 0.013, glow * (back ? 0.6 : 1), clamp((at.x + a[0] + 2.5) / 5));
 }
 
 /* ---------- Przysiad ze sztangą ---------- */
@@ -121,7 +129,7 @@ const CHAPTERS = [
   { shape: chart, eye: [-0.42, 0.3, 1], look: [0.2, 2.3, 0], fit: [11, 7.4], bar: [0, 15, -3, 0, 0, 1], phone: [1.2, 2.95, 2.9, -0.04, TAU - 0.42, 1.12], screen: 1 },
   { shape: person, eye: [0.8, 0.1, 1], look: [0.2, 3.9, 0], fit: [11.6, 9.4], bar: [0, 6.6, 0, 0, 0, 1], phone: [-2.6, 0.95, 4.2, -0.16, TAU * 1.5 - 0.5, 0.42], screen: 1 },
   { shape: wall, eye: [-0.3, 0.02, 1], look: [0, 3.9, 0], fit: [10.6, 7.4], bar: [0, 15, -3, 0, 0, 1], phone: [2.2, 3.5, 2.5, 0, TAU * 2 - 0.4, 1.08], screen: 2 },
-  { shape: tick, eye: [-0.26, 0.05, 1], look: [0, 3.3, 0], fit: [9.4, 8.2], bar: [0, 1, 0.6, 0, 0.22, 1], phone: [13, 4, 2, 0, TAU * 2, 0.9], kg: 140 },
+  { shape: frames, eye: [-0.3, 0.05, 1], look: [0, 3.75, 0], fit: [9.4, 8.6], bar: [0, 1, 0.6, 0, 0.22, 1], phone: [13, 4, 2, 0, TAU * 2, 0.9], kg: 140 },
 ];
 
 /* ---------- Modele ---------- */
@@ -230,6 +238,43 @@ function phoneModel(screens) {
   return { group, show: (i) => { glass.material.map = screens[i]; } };
 }
 
+/* ---------- Logo, które układa się z kafelków ---------- */
+
+const FALL = 0.5, landing = (n) => 0.1 + n * 0.14 + FALL, DRAWN = landing(7);
+// Chwile, w których siada każdy kafelek i kończy się rysować znak.
+const HITS = [...TILES.map((_, n) => landing(n)), DRAWN + 0.75];
+const settle = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2);
+function logoModel() {
+  const group = new Group(), bevel = 0.05;
+  const lit = (color, glow) => new MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.1, emissive: new Color(color), emissiveIntensity: glow });
+  const cube = new ExtrudeGeometry(rounded(new Shape(), TILE - bevel * 2, TILE - bevel * 2, 12 * LOGO - bevel), { depth: DEEP - bevel * 2, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 10 }).translate(0, 0, bevel - DEEP / 2);
+  const dark = lit('#2b5f66', 0.35), teal = lit('#5cd0dc', 0.22), white = lit('#e6eef0', 0.18);
+  const add = (geometry, material) => { const m = new Mesh(geometry, material); group.add(m); return m; };
+  const tiles = TILES.map((at) => ({ mesh: add(cube, dark), at: logoAt(...at) }));
+  const ball = new LatheGeometry(Array.from({ length: 25 }, (_, i) => new Vector2(Math.sin((i / 24) * Math.PI), -Math.cos((i / 24) * Math.PI)).multiplyScalar(31 * LOGO)), 48);
+  const stick = new CylinderGeometry(16 * LOGO, 16 * LOGO, 1, 32).translate(0, 0.5, 0);
+  const [l, m, r] = [logoAt(35, 159, 0.1), logoAt(97, 221, 0.1), logoAt(221, 35, 0.1)];
+  const balls = [[l, 0, teal], [m, 0.25, teal], [r, 0.6, white]].map(([at, wait, material]) => { const mesh = add(ball, material); mesh.position.copy(at); return { mesh, wait }; });
+  const sticks = [[l, m, 0.08, 0.2], [m, r, 0.3, 0.36]].map(([a, b, wait, time]) => {
+    const mesh = add(stick, teal), d = b.clone().sub(a), length = d.length();
+    mesh.position.copy(a); mesh.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), d.normalize());
+    return { mesh, length, wait, time };
+  });
+  return {
+    group,
+    build(time) {
+      tiles.forEach(({ mesh, at }, n) => {
+        const t = clamp((time - landing(n) + FALL) / FALL), away = 1 - settle(t), side = n % 2 ? 1 : -1;
+        mesh.visible = t > 0;
+        mesh.position.set(at.x + side * away * 1.6, at.y + away * 2.6, at.z + away * 6);
+        mesh.rotation.set(away * 2.4, away * side * 2.8, away * side);
+      });
+      balls.forEach(({ mesh, wait }) => { const t = settle(clamp((time - DRAWN - wait) / 0.3)); mesh.visible = t > 0; mesh.scale.setScalar(Math.max(0.001, t)); });
+      sticks.forEach(({ mesh, length, wait, time: span }) => { const t = smooth(0, span, time - DRAWN - wait); mesh.visible = t > 0; mesh.scale.y = Math.max(0.001, t * length); });
+    },
+  };
+}
+
 /* ---------- Paski: jedna geometria, jeden shader ---------- */
 
 const stripeVertex = /* glsl */ `
@@ -282,12 +327,12 @@ export async function startScene(canvas, sections, { still, onRest, onSum, onRep
   scene.add(key);
 
   const models = plateModels();
-  const bars = [barbell(models), barbell(models)], phones = [phoneModel(screens), phoneModel(screens)];
+  const bars = [barbell(models), barbell(models)], phones = [phoneModel(screens), phoneModel(screens)], logos = [logoModel(), logoModel()];
   // Odbicie w podłodze to druga kopia do góry nogami pod półprzezroczystą płytą.
   const mirror = new Group();
   mirror.scale.y = -1;
-  mirror.add(bars[1].group, phones[1].group);
-  scene.add(bars[0].group, phones[0].group, mirror);
+  mirror.add(bars[1].group, phones[1].group, logos[1].group);
+  scene.add(bars[0].group, phones[0].group, logos[0].group, mirror);
 
   const quad = new PlaneGeometry(1, 1), stripes = new InstancedBufferGeometry();
   stripes.index = quad.index;
@@ -330,7 +375,7 @@ export async function startScene(canvas, sections, { still, onRest, onSum, onRep
 
   /* ---------- Stan ---------- */
 
-  const state = { time: 0, p: 0, kg: 62.5, rest: 90, rep: repAt(0) };
+  const state = { time: 0, p: 0, kg: 62.5, rest: 90, rep: repAt(0), build: 0 };
   let shake = 0, pulseAt = -9, shown = -1;
   const pointer = { x: 0, y: 0 }, eased = { x: 0, y: 0 };
   addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; } }, { passive: true });
@@ -412,6 +457,13 @@ export async function startScene(canvas, sections, { still, onRest, onSum, onRep
     onRest(Math.ceil(state.rest)); onSum(smooth(0, 0.7, state.p)); onRep(state.rep);
     stack(near.kg ?? state.kg);
     movePlates(dt);
+
+    // Logo układa się od nowa za każdym razem, gdy koniec strony wjeżdża na ekran.
+    const last = CHAPTERS.length - 1, before = state.build;
+    if (index === last || (index === last - 1 && mix > 0.78)) state.build = still ? 99 : before + dt;
+    else if (index < last - 1 || mix < 0.4) state.build = 0;
+    if (!still) for (const hit of HITS) if (before < hit && state.build >= hit) { shake = Math.min(1, shake + (hit === HITS.at(-1) ? 0.5 : 0.16)); if (hit === HITS.at(-1)) pulse(); }
+    for (const x of logos) { x.group.visible = state.build > 0; x.build(state.build); }
 
     const depth = state.rep.depth, bodyPose = squat(depth);
     if (a.shape === person || b.shape === person) bodyNow = bodyStripes(bodyPose);
