@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GymHabit: darmowy dziennik treningowy na siłownię, który podpowiada ciężar</title>
+<meta name="description" content="Aplikacja na siłownię na iPhone'a, za darmo. Zapisuje serie i ciężary, podpowiada, ile dziś założyć, odlicza przerwę, liczy powtórzenia z kamery i pilnuje nawyków.">
+<meta name="theme-color" content="#070c0f">
+<link rel="canonical" href="https://imicadio.github.io/gymhabit-landing/v2/">
+<meta property="og:title" content="Nie zgaduj, ile dziś założyć">
+<meta property="og:description" content="GymHabit to darmowy dziennik treningowy na iPhone'a. Podpowiada ciężar, odlicza przerwę i liczy powtórzenia z kamery. Przeklikaj trening w przeglądarce.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://imicadio.github.io/gymhabit-landing/v2/">
+<meta property="og:image" content="https://imicadio.github.io/gymhabit-landing/v2/img/podglad.jpg">
+<meta property="og:locale" content="pl_PL">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/znak.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/ikona-180.png">
+<link rel="preload" href="../fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="three.js">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GymHabit","operatingSystem":"iOS","applicationCategory":"HealthApplication","inLanguage":"pl","description":"Darmowy dziennik treningowy na siłownię: podpowiedź ciężaru, odliczanie przerwy, liczenie powtórzeń z kamery i nawyki.","url":"https://imicadio.github.io/gymhabit-landing/v2/","offers":{"@type":"Offer","price":"0","priceCurrency":"PLN"}}
+</script>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="shade" aria-hidden="true"></div>
+
+<header>
+  <a href="#start" class="brand"><img src="../img/gymhabit.svg" alt="GymHabit" width="172" height="40"></a>
+  <a href="#pobierz" class="plain wide">Pobierz za darmo</a>
+  <a href="#demo" class="button small" data-main>Przeklikaj trening</a>
+</header>
+
+<main>
+  <section id="start" class="scene">
+    <div class="copy">
+      <h1>Nie zgaduj, ile dziś założyć</h1>
+      <p class="sub">GymHabit to darmowy dziennik treningowy na iPhone'a. Pamięta ostatnią serię, podpowiada ciężar, odlicza przerwę i liczy powtórzenia z kamery.</p>
+      <div class="actions">
+        <a class="button" href="#demo" data-main>Przeklikaj trening</a>
+        <a class="plain" href="#ciezar">Sprawdź swój ciężar</a>
+      </div>
+      <p class="small-print">0 zł, bez konta i bez reklam.</p>
+    </div>
+  </section>
+
+  <section id="ciezar" class="scene">
+    <div class="copy">
+      <h2>Ile było ostatnio?</h2>
+      <p class="sub">Ustaw swoją ostatnią serię. Tak samo liczy aplikacja, gdy zrobisz wszystkie powtórzenia.</p>
+      <div class="try">
+        <div class="stepper">
+          <button type="button" data-step="-1" aria-label="Mniej o 2,5 kg">−</button>
+          <output id="last" aria-live="off">60 kg</output>
+          <button type="button" data-step="1" aria-label="Więcej o 2,5 kg">+</button>
+        </div>
+        <fieldset>
+          <legend>Ile powtórzeń zostało w zapasie?</legend>
+          <label><input type="radio" name="zapas" value="0"><span>0</span></label>
+          <label><input type="radio" name="zapas" value="1"><span>1</span></label>
+          <label><input type="radio" name="zapas" value="2" checked><span>2</span></label>
+          <label><input type="radio" name="zapas" value="3"><span>3</span></label>
+          <label><input type="radio" name="zapas" value="4"><span>4+</span></label>
+        </fieldset>
+        <p class="answer" aria-live="polite"><b id="today">62,5 kg</b><span id="why">Dziś spróbuj 2,5 kg więcej.</span></p>
+      </div>
+      <div class="actions"><a class="button" href="#demo" data-go="trening">Zobacz to w aplikacji</a></div>
+    </div>
+  </section>
+
+  <section class="scene">
+    <div class="copy">
+      <p class="huge" aria-hidden="true" id="rest">1:30</p>
+      <h2>Odhaczasz serię, przerwa już leci</h2>
+      <p class="sub">Odliczanie widać też na zablokowanym ekranie, a koniec przerwy usłyszysz. Telefon może leżeć obok ławki.</p>
+      <div class="actions"><button class="button" data-go="trening">Odhacz pierwszą serię</button></div>
+    </div>
+  </section>
+
+  <section class="scene">
+    <div class="copy">
+      <p class="huge" aria-hidden="true"><span id="sum">41 687</span> <small>kg</small></p>
+      <h2>Zobacz, ile dźwigasz przez miesiąc</h2>
+      <p class="sub">Każda seria dokłada swoje kilogramy. Tydzień, miesiąc i rok widzisz obok poprzednich, więc postępy na siłowni mają swoją liczbę.</p>
+      <div class="actions"><button class="button" data-go="podsumowanie">Porównaj miesiące</button></div>
+      <p class="small-print">Liczby na ekranie są przykładowe.</p>
+    </div>
+  </section>
+
+  <section class="scene">
+    <div class="copy">
+      <p class="huge" aria-hidden="true"><span id="reps">0</span> <small id="verdict">powt.</small></p>
+      <h2>Kamera liczy, Ty ćwiczysz</h2>
+      <p class="sub">Oprzyj iPhone'a o butelkę i rób swoje. GymHabit rozpoznaje 19 ćwiczeń, liczy powtórzenia i pokazuje, które poprawić.</p>
+      <div class="actions"><button class="button" data-go="technika">Policz przysiady</button></div>
+      <p class="small-print">Ocena z kamery to wskazówka. Może się mylić i nie zastępuje trenera.</p>
+    </div>
+  </section>
+
+  <section class="scene">
+    <div class="copy">
+      <p class="huge" aria-hidden="true">16 <small>tygodni</small></p>
+      <h2>Nawyki, które widać z daleka</h2>
+      <p class="sub">Woda, sen, rozciąganie albo cokolwiek dopiszesz. Każda świecąca kreska to jeden nawyk odhaczony jednego dnia.</p>
+      <div class="actions"><button class="button" data-go="nawyki">Zapal dzisiejszą kreskę</button></div>
+    </div>
+  </section>
+
+  <!-- Pełne tło: scena 3D pod spodem wtedy odpoczywa. -->
+  <div id="cover">
+    <section id="demo">
+      <div class="demo-copy">
+        <h2>Zrób pierwszy trening, zanim pobierzesz</h2>
+        <p class="sub">To działająca wersja przykładowa. Dane są zmyślone, a Twoje kliknięcia zostają w tej przeglądarce.</p>
+        <div class="tries" role="group" aria-label="Co pokazać na telefonie">
+          <button data-go="trening">Odhacz serię<span>Ruszy odliczanie przerwy</span></button>
+          <button data-go="zajete">Maszyna zajęta?<span>Zamień na ćwiczenie na tę samą partię</span></button>
+          <button data-go="podsumowanie">Porównaj miesiące<span>Suma kilogramów i kalendarz</span></button>
+          <button data-go="technika">Policz przysiady<span>Pokaz bez włączania kamery</span></button>
+          <button data-go="nawyki">Zaznacz nawyk<span>Dzisiejszy kwadrat się rozjaśni</span></button>
+        </div>
+        <div class="actions">
+          <a class="button" href="#pobierz">Pobierz za darmo</a>
+          <a class="plain" href="../demo/">Otwórz na całym ekranie</a>
+        </div>
+      </div>
+      <div class="phone-stage"><div class="phone"><iframe id="app" src="../demo/" title="Przykładowa aplikacja GymHabit" loading="lazy"></iframe></div></div>
+    </section>
+
+    <section id="cwiczenia" aria-labelledby="cw">
+      <h2 id="cw">19 ćwiczeń, które kamera rozpoznaje</h2>
+      <div class="rows">
+        <ul><li>Przysiad</li><li>Martwy ciąg</li><li>Wyciskanie sztangi leżąc</li><li>Podciąganie</li><li>Hip thrust</li><li>Pompka</li><li>Wykrok</li></ul>
+        <ul><li>Wiosłowanie sztangą</li><li>Wyciskanie nad głowę</li><li>Dipy</li><li>Rumuński martwy ciąg</li><li>Wiosłowanie hantlem</li><li>Uginanie ramion ze sztangą</li></ul>
+        <ul><li>Swing kettlebell</li><li>Rwanie kettlebell</li><li>Uginanie ramion z hantlami</li><li>Swing kettlebell nad głowę</li><li>Przysiad z wyciskaniem kettlebell</li><li>Przysiad goblet z kettlebell</li></ul>
+      </div>
+      <p class="sub">W dzienniku zapiszesz też każde inne ćwiczenie, pod własną nazwą.</p>
+    </section>
+
+    <section id="porownanie">
+      <h2>Notatnik pamięta ciężar. GymHabit wie, co z nim zrobić.</h2>
+      <table>
+        <thead><tr><td></td><th scope="col">Notatnik</th><th scope="col">GymHabit</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Podchodzisz do sztangi</th><td>Szukasz ostatniego wpisu</td><td>Masz ciężar na dziś</td></tr>
+          <tr><th scope="row">Kończysz serię</th><td>Pilnujesz zegarka</td><td>Przerwa odlicza się sama</td></tr>
+          <tr><th scope="row">Maszyna jest zajęta</th><td>Stoisz albo zgadujesz</td><td>Wybierasz zamiennik na tę samą partię</td></tr>
+          <tr><th scope="row">Robisz przysiady</th><td>Liczysz w głowie</td><td>Liczy kamera</td></tr>
+          <tr><th scope="row">Mija miesiąc</th><td>Masz listę liczb</td><td>Widzisz różnicę w kilogramach</td></tr>
+        </tbody>
+      </table>
+      <a class="button" href="#demo" data-main>Przeklikaj trening</a>
+    </section>
+
+    <section id="start-w-trzech">
+      <h2>Od pobrania do pierwszej serii</h2>
+      <ol>
+        <li><h3>Otwierasz aplikację</h3><p>Nie zakładasz konta i nie podajesz maila.</p></li>
+        <li><h3>Wpisujesz plan albo zaczynasz bez planu</h3><p>Serie zapisujesz jak w notatniku: „4x12” albo <span style="white-space: nowrap">„12-10-8”</span>.</p></li>
+        <li><h3>Odhaczasz serię</h3><p>Od następnego treningu czeka na Ciebie podpowiedź ciężaru.</p></li>
+      </ol>
+    </section>
+
+    <section id="pytania">
+      <h2>Pytania przed pierwszą serią</h2>
+      <div class="faq">
+        <details open><summary>Czy GymHabit jest naprawdę za darmo?</summary><p>Tak. Aplikacja kosztuje 0 zł i nie ma w niej reklam.</p></details>
+        <details><summary>Gdzie zapisują się moje treningi?</summary><p>Tylko w Twoim iPhonie. Aplikacja działa bez internetu i nie wysyła treningów na żaden serwer.</p></details>
+        <details><summary>Czy ktoś zobaczy obraz z kamery?</summary><p>Nie. Powtórzenia i technikę liczy sam telefon, a obraz go nie opuszcza.</p></details>
+        <details><summary>Skąd bierze się podpowiedź ciężaru?</summary><p>Z ostatniego treningu: z ciężaru, zrobionych powtórzeń i zapasu, który wpisujesz po serii. Przy zapasie 2 lub 3 dostajesz jeden krok więcej, przy 4+ dwa.</p></details>
+        <details><summary>Mam już swój plan treningowy. Przepiszę go?</summary><p>Tak. Ćwiczenia, serie, ciężary i przerwy ustawiasz po swojemu, a na każdy dzień możesz mieć inny trening.</p></details>
+        <details><summary>Kiedy wersja na Androida?</summary><p>Jest w przygotowaniu i trafi do Google Play. Do tego czasu na Androidzie działa wersja przykładowa w przeglądarce.</p></details>
+      </div>
+    </section>
+  </div>
+
+  <section id="pobierz" class="scene final">
+    <div class="copy">
+      <p class="huge">0 zł</p>
+      <h2>Wpisz dziś jedną serię</h2>
+      <p class="sub">Przy następnym treningu GymHabit powie Ci, ile założyć.</p>
+      <div class="stores">
+        <div><a id="app-store"><img src="../img/app-store.webp" alt="Pobierz z App Store" width="540" height="180"></a><small>iPhone: już wkrótce</small></div>
+        <div><a id="google-play"><img src="../img/google-play.webp" alt="Pobierz z Google Play" width="540" height="180"></a><small>Android: powstaje</small></div>
+      </div>
+      <div class="actions">
+        <a class="button" href="../demo/">Zacznij w przeglądarce</a>
+        <button id="share" class="plain">Wyślij komuś, z kim ćwiczysz</button>
+      </div>
+      <p class="small-print"><a href="../prywatnosc.html">Polityka prywatności</a></p>
+    </div>
+  </section>
+</main>
+<script type="module" src="page.js"></script>
+</body>
+</html>
