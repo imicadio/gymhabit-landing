@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GymHabit: dziennik treningowy, który podpowiada ciężar i liczy powtórzenia</title>
-<meta name="description" content="Darmowy dziennik treningowy na iPhone'a. Podpowiada ciężar na dziś, odlicza przerwę, liczy powtórzenia z kamery i pilnuje nawyków. Przeklikaj trening w przeglądarce, bez zakładania konta.">
-<meta name="theme-color" content="#12262a">
-<meta property="og:title" content="GymHabit: dziennik treningowy na iPhone'a">
-<meta property="og:description" content="Za darmo. Podpowiada ciężar, odlicza przerwę i liczy powtórzenia z kamery. Przeklikaj przykładową wersję w przeglądarce.">
+<title>GymHabit: darmowy dziennik treningowy na siłownię, który podpowiada ciężar</title>
+<meta name="description" content="Aplikacja na siłownię na iPhone'a, za darmo. Zapisuje serie i ciężary, podpowiada, ile dziś założyć, odlicza przerwę, liczy powtórzenia z kamery i pilnuje nawyków.">
+<meta name="theme-color" content="#070c0f">
+<link rel="canonical" href="https://imicadio.github.io/gymhabit-landing/">
+<meta property="og:title" content="Nie zgaduj, ile dziś założyć">
+<meta property="og:description" content="GymHabit to darmowy dziennik treningowy na iPhone'a. Podpowiada ciężar, odlicza przerwę i liczy powtórzenia z kamery. Przeklikaj trening w przeglądarce.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://imicadio.github.io/gymhabit-landing/">
 <meta property="og:image" content="https://imicadio.github.io/gymhabit-landing/img/podglad.jpg">
@@ -16,353 +17,182 @@
 <link rel="icon" href="img/znak.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/ikona-180.png">
 <link rel="preload" href="fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="vendor/three.js">
-<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="three.js">
+<link rel="stylesheet" href="style.css?2">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GymHabit","operatingSystem":"iOS","applicationCategory":"HealthApplication","inLanguage":"pl","description":"Darmowy dziennik treningowy na siłownię: podpowiedź ciężaru, odliczanie przerwy, liczenie powtórzeń z kamery i nawyki.","url":"https://imicadio.github.io/gymhabit-landing/","offers":{"@type":"Offer","price":"0","priceCurrency":"PLN"}}
+</script>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
-<div class="tags" aria-hidden="true"><b id="tag-kilos"></b><b id="tag-hip"></b><b id="tag-week"></b></div>
+<div class="shade" aria-hidden="true"></div>
 
 <header>
   <a href="#start" class="brand"><img src="img/gymhabit.svg" alt="GymHabit" width="172" height="40"></a>
-  <a href="#pobierz" class="plain">Pobierz<span class="wide">&nbsp;za darmo</span></a>
-  <a href="#demo" class="button small">Przeklikaj trening</a>
+  <a href="#pobierz" class="plain wide">Pobierz za darmo</a>
+  <a href="#demo" class="button small" data-main>Przeklikaj trening</a>
 </header>
 
 <main>
-  <section id="start" class="scene left">
+  <section id="start" class="scene">
     <div class="copy">
-      <h1>Każda seria zostawia ślad</h1>
-      <p>GymHabit to dziennik treningowy na iPhone'a. Podpowiada ciężar na dziś, odlicza przerwę i liczy powtórzenia z kamery. Za darmo.</p>
+      <h1>Nie zgaduj, ile dziś założyć</h1>
+      <p class="sub">GymHabit to darmowy dziennik treningowy na iPhone'a. Pamięta ostatnią serię, podpowiada ciężar, odlicza przerwę i liczy powtórzenia z kamery.</p>
       <div class="actions">
-        <a class="button" href="#demo">Przeklikaj trening</a>
-        <a class="plain" href="#pobierz">Pobierz za darmo</a>
+        <a class="button" href="#demo" data-main>Przeklikaj trening</a>
+        <a class="plain" href="#ciezar">Sprawdź swój ciężar</a>
       </div>
-      <p class="poke">Bez reklam i bez konta. Stuknij też w logo.</p>
+      <p class="small-print">0 zł, bez konta i bez reklam.</p>
     </div>
   </section>
 
-  <section class="scene lift">
+  <section id="ciezar" class="scene">
     <div class="copy">
-      <div class="load calm" aria-hidden="true">
-        <p class="kilos"><b id="kilos">62,5</b> kg</p>
-        <p class="plates"><span>Gryf 20</span><span>2 × 15</span><span>2 × 5</span><span>2 × 1,25</span></p>
-      </div>
-      <div class="under calm">
-        <h2>Wiesz, ile dziś założyć</h2>
-        <div>
-          <p>GymHabit patrzy na ostatni wynik i na to, ile sił Ci zostało. Ostatnio 60&nbsp;kg, dziś 62,5&nbsp;kg.</p>
-          <div class="actions"><button class="button" data-go="trening">Zobacz podpowiedź</button></div>
+      <h2>Ile było ostatnio?</h2>
+      <p class="sub">Ustaw swoją ostatnią serię. Tak samo liczy aplikacja, gdy zrobisz wszystkie powtórzenia.</p>
+      <div class="try">
+        <div class="stepper">
+          <button type="button" data-step="-1" aria-label="Mniej o 2,5 kg">−</button>
+          <output id="last" aria-live="off">60 kg</output>
+          <button type="button" data-step="1" aria-label="Więcej o 2,5 kg">+</button>
         </div>
+        <fieldset>
+          <legend>Ile powtórzeń zostało w zapasie?</legend>
+          <label><input type="radio" name="zapas" value="0"><span>0</span></label>
+          <label><input type="radio" name="zapas" value="1"><span>1</span></label>
+          <label><input type="radio" name="zapas" value="2" checked><span>2</span></label>
+          <label><input type="radio" name="zapas" value="3"><span>3</span></label>
+          <label><input type="radio" name="zapas" value="4"><span>4+</span></label>
+        </fieldset>
+        <p class="answer" aria-live="polite"><b id="today">62,5 kg</b><span id="why">Dziś spróbuj 2,5 kg więcej.</span></p>
       </div>
+      <div class="actions"><a class="button" href="#demo" data-go="trening">Zobacz to w aplikacji</a></div>
     </div>
   </section>
 
-  <section class="scene right">
+  <section class="scene">
     <div class="copy">
-      <h2>Widzisz, ile dźwigasz z tygodnia na tydzień</h2>
-      <p>Wpisujesz ciężar i odhaczasz serię. Przerwa zaczyna się odliczać sama, a obok masz wynik z ostatniego razu.</p>
-      <p>Kilogramy sumują się w tydzień, miesiąc i rok. Dwie linie pokazują, czy jesteś przed sobą sprzed tygodnia.</p>
-      <div class="actions"><button class="button" data-go="podsumowanie">Porównaj tygodnie</button></div>
+      <p class="huge" aria-hidden="true" id="rest">1:30</p>
+      <h2>Odhaczasz serię, przerwa już leci</h2>
+      <p class="sub">Odliczanie widać też na zablokowanym ekranie, a koniec przerwy usłyszysz. Telefon może leżeć obok ławki.</p>
+      <div class="actions"><button class="button" data-go="trening">Odhacz pierwszą serię</button></div>
     </div>
   </section>
 
-  <section class="scene left">
+  <section class="scene">
     <div class="copy">
-      <p class="reps" aria-hidden="true"><b id="reps">0</b> powt.</p>
-      <h2>Telefon liczy i patrzy na technikę</h2>
-      <p>Oprzyj iPhone'a o butelkę i ćwicz. Kamera rozpoznaje 19 ćwiczeń, liczy powtórzenia i mówi, co poprawić.</p>
-      <p>Żółta linia to tor ciężaru. Wynik zapisze się przy serii.</p>
+      <p class="huge" aria-hidden="true"><span id="sum">41 687</span> <small>kg</small></p>
+      <h2>Zobacz, ile dźwigasz przez miesiąc</h2>
+      <p class="sub">Każda seria dokłada swoje kilogramy. Tydzień, miesiąc i rok widzisz obok poprzednich, więc postępy na siłowni mają swoją liczbę.</p>
+      <div class="actions"><button class="button" data-go="podsumowanie">Porównaj miesiące</button></div>
+      <p class="small-print">Liczby na ekranie są przykładowe.</p>
+    </div>
+  </section>
+
+  <section class="scene">
+    <div class="copy">
+      <p class="huge" aria-hidden="true"><span id="reps">0</span> <small id="verdict">powt.</small></p>
+      <h2>Kamera liczy, Ty ćwiczysz</h2>
+      <p class="sub">Oprzyj iPhone'a o butelkę i rób swoje. GymHabit rozpoznaje 19 ćwiczeń, liczy powtórzenia i pokazuje, które poprawić.</p>
       <div class="actions"><button class="button" data-go="technika">Policz przysiady</button></div>
+      <p class="small-print">Ocena z kamery to wskazówka. Może się mylić i nie zastępuje trenera.</p>
     </div>
   </section>
 
-  <section class="scene right">
+  <section class="scene">
     <div class="copy">
-      <h2>Szesnaście tygodni nawyków na jednym ekranie</h2>
-      <p>Woda, sen, rozciąganie albo cokolwiek dopiszesz. Im więcej zrobisz danego dnia, tym jaśniejszy kwadrat.</p>
-      <div class="actions"><button class="button" data-go="nawyki">Zaznacz nawyk</button></div>
+      <p class="huge" aria-hidden="true">16 <small>tygodni</small></p>
+      <h2>Nawyki, które widać z daleka</h2>
+      <p class="sub">Woda, sen, rozciąganie albo cokolwiek dopiszesz. Każda świecąca kreska to jeden nawyk odhaczony jednego dnia.</p>
+      <div class="actions"><button class="button" data-go="nawyki">Zapal dzisiejszą kreskę</button></div>
     </div>
   </section>
 
   <!-- Pełne tło: scena 3D pod spodem wtedy odpoczywa. -->
   <div id="cover">
-  <div class="rise" aria-hidden="true"></div>
-  <section id="demo">
-    <div class="demo-copy">
-      <h2>Przeklikaj trening tutaj</h2>
-      <p>To działająca wersja przykładowa. Dane są zmyślone, a to, co klikniesz, zostaje w Twojej przeglądarce.</p>
-      <div class="tries" role="group" aria-label="Co pokazać na telefonie">
-        <button data-go="trening">Odhacz serię<span>Ruszy odliczanie przerwy</span></button>
-        <button data-go="zajete">Maszyna zajęta?<span>Zamień na ćwiczenie na tę samą partię</span></button>
-        <button data-go="podsumowanie">Porównaj tygodnie<span>Suma kilogramów i kalendarz</span></button>
-        <button data-go="technika">Policz przysiady<span>Pokaz bez włączania kamery</span></button>
-        <button data-go="nawyki">Zaznacz nawyk<span>Dzisiejszy kwadrat się rozjaśni</span></button>
+    <section id="demo">
+      <div class="demo-copy">
+        <h2>Zrób pierwszy trening, zanim pobierzesz</h2>
+        <p class="sub">To działająca wersja przykładowa. Dane są zmyślone, a Twoje kliknięcia zostają w tej przeglądarce.</p>
+        <div class="tries" role="group" aria-label="Co pokazać na telefonie">
+          <button data-go="trening">Odhacz serię<span>Ruszy odliczanie przerwy</span></button>
+          <button data-go="zajete">Maszyna zajęta?<span>Zamień na ćwiczenie na tę samą partię</span></button>
+          <button data-go="podsumowanie">Porównaj miesiące<span>Suma kilogramów i kalendarz</span></button>
+          <button data-go="technika">Policz przysiady<span>Pokaz bez włączania kamery</span></button>
+          <button data-go="nawyki">Zaznacz nawyk<span>Dzisiejszy kwadrat się rozjaśni</span></button>
+        </div>
+        <div class="actions">
+          <a class="button" href="#pobierz">Pobierz za darmo</a>
+          <a class="plain" href="demo/">Otwórz na całym ekranie</a>
+        </div>
       </div>
-      <div class="actions">
-        <a class="button dark" href="#pobierz">Pobierz za darmo</a>
-        <a class="plain" href="demo/">Otwórz na całym ekranie</a>
+      <div class="phone-stage"><div class="phone"><iframe id="app" src="demo/" title="Przykładowa aplikacja GymHabit" loading="lazy"></iframe></div></div>
+    </section>
+
+    <section id="cwiczenia" aria-labelledby="cw">
+      <h2 id="cw">19 ćwiczeń, które kamera rozpoznaje</h2>
+      <div class="rows">
+        <ul><li>Przysiad</li><li>Martwy ciąg</li><li>Wyciskanie sztangi leżąc</li><li>Podciąganie</li><li>Hip thrust</li><li>Pompka</li><li>Wykrok</li></ul>
+        <ul><li>Wiosłowanie sztangą</li><li>Wyciskanie nad głowę</li><li>Dipy</li><li>Rumuński martwy ciąg</li><li>Wiosłowanie hantlem</li><li>Uginanie ramion ze sztangą</li></ul>
+        <ul><li>Swing kettlebell</li><li>Rwanie kettlebell</li><li>Uginanie ramion z hantlami</li><li>Swing kettlebell nad głowę</li><li>Przysiad z wyciskaniem kettlebell</li><li>Przysiad goblet z kettlebell</li></ul>
       </div>
-    </div>
-    <div class="phone-stage">
-      <div class="phone"><iframe id="app" src="demo/" title="Przykładowa aplikacja GymHabit" loading="lazy"></iframe></div>
-    </div>
-  </section>
+      <p class="sub">W dzienniku zapiszesz też każde inne ćwiczenie, pod własną nazwą.</p>
+    </section>
 
-  <div class="band"><p><b>Za darmo</b> <b>0 zł</b> <b>bez reklam</b> <b>bez konta</b></p><p aria-hidden="true"><b>Za darmo</b> <b>0 zł</b> <b>bez reklam</b> <b>bez konta</b></p></div>
+    <section id="porownanie">
+      <h2>Notatnik pamięta ciężar. GymHabit wie, co z nim zrobić.</h2>
+      <table>
+        <thead><tr><td></td><th scope="col">Notatnik</th><th scope="col">GymHabit</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Podchodzisz do sztangi</th><td>Szukasz ostatniego wpisu</td><td>Masz ciężar na dziś</td></tr>
+          <tr><th scope="row">Kończysz serię</th><td>Pilnujesz zegarka</td><td>Przerwa odlicza się sama</td></tr>
+          <tr><th scope="row">Maszyna jest zajęta</th><td>Stoisz albo zgadujesz</td><td>Wybierasz zamiennik na tę samą partię</td></tr>
+          <tr><th scope="row">Robisz przysiady</th><td>Liczysz w głowie</td><td>Liczy kamera</td></tr>
+          <tr><th scope="row">Mija miesiąc</th><td>Masz listę liczb</td><td>Widzisz różnicę w kilogramach</td></tr>
+        </tbody>
+      </table>
+      <a class="button" href="#demo" data-main>Przeklikaj trening</a>
+    </section>
 
-  <section id="trening">
-    <div class="lead">
-      <h2>Jeden trening, pięć chwil, w których notatki zawodzą</h2>
-      <p>Przekreślone zdanie to trening z notatnikiem. Jasne to ten sam moment z GymHabit.</p>
-      <a class="button" href="#demo">Przeklikaj trening</a>
-    </div>
-    <ol class="moments">
-      <li>
-        <h3>Podchodzisz do ławki</h3>
-        <p class="before"><span>W notatkach szukasz, ile było ostatnio.</span></p>
-        <p>GymHabit pokazuje ostatni wynik i podpowiada ciężar na dziś.</p>
-        <div class="show weight" aria-hidden="true"><span>Ostatnio <b>60 kg</b></span><strong>Dziś 62,5 kg</strong></div>
-        <button class="plain" data-go="trening">Zobacz podpowiedź</button>
-      </li>
-      <li>
-        <h3>Ławka jest zajęta</h3>
-        <p class="before"><span>Stoisz i czekasz albo wymyślasz coś na szybko.</span></p>
-        <p>Stukasz „Zajęte” i wybierasz inne ćwiczenie na klatkę.</p>
-        <div class="show swap" aria-hidden="true"><span>Wyciskanie sztangi</span><strong>Wyciskanie hantli</strong></div>
-        <button class="plain" data-go="zajete">Zamień ćwiczenie</button>
-      </li>
-      <li>
-        <h3>Odkładasz sztangę</h3>
-        <p class="before"><span>Zerkasz na zegarek i gubisz minutę.</span></p>
-        <p>Przerwa liczy się sama. Na zablokowanym ekranie też, a koniec usłyszysz.</p>
-        <div class="show rest" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" pathLength="1"/></svg><strong data-rest>0:05</strong><span>do następnej serii</span></div>
-        <button class="plain" data-go="trening">Odhacz serię</button>
-      </li>
-      <li>
-        <h3>Nie wiesz, czy schodzisz dość nisko</h3>
-        <p class="before"><span>Pytasz kogoś obok albo nagrywasz się i zgadujesz.</span></p>
-        <p>Kamera liczy powtórzenia i mówi, które było za płytkie.</p>
-        <div class="show depth" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="short"></i><i></i><i></i><i></i><span>Piąte za płytko</span></div>
-        <button class="plain" data-go="technika">Policz przysiady</button>
-      </li>
-      <li>
-        <h3>Kończysz trening</h3>
-        <p class="before"><span>Zamykasz notatki i tyle z tego wiesz.</span></p>
-        <p>Widzisz sumę kilogramów i różnicę względem poprzedniego razu.</p>
-        <div class="show sum" aria-hidden="true"><strong><b data-sum="8420">8 420</b> kg</strong><span>+340 kg od ostatniego razu</span></div>
-        <button class="plain" data-go="podsumowanie">Porównaj tygodnie</button>
-      </li>
-    </ol>
-  </section>
+    <section id="start-w-trzech">
+      <h2>Od pobrania do pierwszej serii</h2>
+      <ol>
+        <li><h3>Otwierasz aplikację</h3><p>Nie zakładasz konta i nie podajesz maila.</p></li>
+        <li><h3>Wpisujesz plan albo zaczynasz bez planu</h3><p>Serie zapisujesz jak w notatniku: „4x12” albo <span style="white-space: nowrap">„12-10-8”</span>.</p></li>
+        <li><h3>Odhaczasz serię</h3><p>Od następnego treningu czeka na Ciebie podpowiedź ciężaru.</p></li>
+      </ol>
+    </section>
 
-  <section id="pytania">
-    <div class="lead">
-      <h2>Zanim zaczniesz</h2>
-      <p>Nie ma tu Twojego pytania? Najwięcej powie Ci minuta z wersją przykładową.</p>
-      <a class="button" href="demo/">Otwórz wersję przykładową</a>
-    </div>
-    <div class="faq">
-      <details open>
-        <summary>Ile to kosztuje?</summary>
-        <p>Nic. GymHabit jest za darmo i nie ma w nim reklam.</p>
-      </details>
-      <details>
-        <summary>Czy muszę zakładać konto?</summary>
-        <p>Nie. Otwierasz aplikację i wpisujesz pierwszą serię.</p>
-      </details>
-      <details>
-        <summary>Gdzie trafiają moje treningi?</summary>
-        <p>Zostają w Twoim iPhonie. GymHabit działa bez internetu i nie ma serwera, na który mógłby je wysłać.</p>
-      </details>
-      <details>
-        <summary>Czy ktoś zobaczy obraz z kamery?</summary>
-        <p>Nie. Powtórzenia i technikę liczy sam telefon, a obraz go nie opuszcza.</p>
-      </details>
-      <details>
-        <summary>Jakie ćwiczenia rozpoznaje kamera?</summary>
-        <p>Dziewiętnaście, między innymi przysiad, martwy ciąg, wyciskanie sztangi leżąc, podciąganie, pompki, wiosłowanie oraz swing i rwanie kettlebell. W dzienniku zapiszesz też każde inne, pod własną nazwą.</p>
-      </details>
-      <details>
-        <summary>Mam już swój plan. Przepiszę go?</summary>
-        <p>Tak. Serie wpisujesz tak jak w notatniku: „4x12” albo „12-10-8”. Ciężar i przerwę ustawiasz osobno przy każdym ćwiczeniu.</p>
-      </details>
-      <details>
-        <summary>Czy będzie wersja na Androida?</summary>
-        <p>Tak, jest w przygotowaniu i trafi do Google Play. Do tego czasu przeklikasz na Androidzie wersję przykładową.</p>
-      </details>
-      <details>
-        <summary>Czy wersję przykładową dodam do ekranu telefonu?</summary>
-        <p>Tak. Najpierw otwórz ją na całym ekranie. W Safari stuknij trzy kropki, „Udostępnij”, „Pokaż więcej” i „Do ekranu głównego”.</p>
-      </details>
-    </div>
-  </section>
+    <section id="pytania">
+      <h2>Pytania przed pierwszą serią</h2>
+      <div class="faq">
+        <details open><summary>Czy GymHabit jest naprawdę za darmo?</summary><p>Tak. Aplikacja kosztuje 0 zł i nie ma w niej reklam.</p></details>
+        <details><summary>Gdzie zapisują się moje treningi?</summary><p>Tylko w Twoim iPhonie. Aplikacja działa bez internetu i nie wysyła treningów na żaden serwer.</p></details>
+        <details><summary>Czy ktoś zobaczy obraz z kamery?</summary><p>Nie. Powtórzenia i technikę liczy sam telefon, a obraz go nie opuszcza.</p></details>
+        <details><summary>Skąd bierze się podpowiedź ciężaru?</summary><p>Z ostatniego treningu: z ciężaru, zrobionych powtórzeń i zapasu, który wpisujesz po serii. Przy zapasie 2 lub 3 dostajesz jeden krok więcej, przy 4+ dwa.</p></details>
+        <details><summary>Mam już swój plan treningowy. Przepiszę go?</summary><p>Tak. Ćwiczenia, serie, ciężary i przerwy ustawiasz po swojemu, a na każdy dzień możesz mieć inny trening.</p></details>
+        <details><summary>Kiedy wersja na Androida?</summary><p>Jest w przygotowaniu i trafi do Google Play. Do tego czasu na Androidzie działa wersja przykładowa w przeglądarce.</p></details>
+      </div>
+    </section>
   </div>
 
-  <section class="scene final">
-    <div id="pobierz" class="pass">
-      <div class="pass-main">
-        <p class="pass-name"><img src="img/znak.svg" alt="" width="34" height="34">Karnet GymHabit</p>
-        <h2>Zacznij za darmo</h2>
-        <p>Wpisz jedną serię. Następnym razem GymHabit będzie już wiedzieć, ile było ostatnio.</p>
-        <!-- Adresy sklepów: dopisać href="…" w <a>. Dopisek pod przyciskiem zniknie sam. -->
-        <div class="stores">
-          <div><a id="app-store"><img src="img/app-store.webp" alt="Pobierz z App Store" width="540" height="180"></a><small>iPhone: już wkrótce</small></div>
-          <div><a id="google-play"><img src="img/google-play.webp" alt="Pobierz z Google Play" width="540" height="180"></a><small>Android: powstaje</small></div>
-        </div>
-        <div class="pass-links">
-          <a class="plain" href="demo/">Przeklikaj teraz w przeglądarce</a>
-          <button id="share" class="plain">Wyślij komuś, z kim ćwiczysz</button>
-        </div>
+  <section id="pobierz" class="scene final">
+    <div class="copy">
+      <p class="huge">0 zł</p>
+      <h2>Wpisz dziś jedną serię</h2>
+      <p class="sub">Przy następnym treningu GymHabit powie Ci, ile założyć.</p>
+      <div class="stores">
+        <div><a id="app-store"><img src="img/app-store.webp" alt="Pobierz z App Store" width="540" height="180"></a><small>iPhone: już wkrótce</small></div>
+        <div><a id="google-play"><img src="img/google-play.webp" alt="Pobierz z Google Play" width="540" height="180"></a><small>Android: powstaje</small></div>
       </div>
-      <div class="pass-stub">
-        <p class="price">0 zł</p>
-        <ul><li>Bez konta</li><li>Bez reklam</li><li>Dane w telefonie</li></ul>
+      <div class="actions">
+        <a class="button" href="demo/">Zacznij w przeglądarce</a>
+        <button id="share" class="plain">Wyślij komuś, z kim ćwiczysz</button>
       </div>
+      <p class="small-print"><a href="prywatnosc.html">Polityka prywatności</a></p>
     </div>
   </section>
 </main>
-
-<script type="module">
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const canvas = document.querySelector('#scene');
-import('./scene.js')
-  .then(({ startScene }) => startScene(canvas, [...document.querySelectorAll('.scene')], {
-    still,
-    onRep: (n) => (document.querySelector('#reps').textContent = n),
-    onLoad: (count, kilos) => {
-      const label = document.querySelector('#kilos');
-      label.textContent = kilos.toLocaleString('pl-PL');
-      document.querySelectorAll('.plates span').forEach((el, i) => el.classList.toggle('off', i > count));
-      if (!still && count) label.animate([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2, 1.6, .4, 1)' });
-    },
-    tags: { kilos: document.querySelector('#tag-kilos'), hip: document.querySelector('#tag-hip'), week: document.querySelector('#tag-week') },
-  }))
-  .catch((error) => { console.error(error); document.body.classList.add('no-3d'); });
-
-const app = document.querySelector('#app');
-document.addEventListener('click', (event) => {
-  const button = event.target.closest('[data-go]');
-  if (!button) return;
-  const frame = app.contentWindow, to = new URL('demo/#' + button.dataset.go, location.href);
-  // Zwykła zmiana # w ramce przewija też tę stronę, więc adres podmieniam po cichu.
-  if (frame.location.pathname === to.pathname) {
-    frame.history.replaceState(null, '', to);
-    frame.dispatchEvent(new Event('hashchange'));
-  } else frame.location.replace(to);
-  // Przyciski z innych sekcji prowadzą do telefonu, te obok niego tylko na wąskim ekranie.
-  if (innerWidth <= 900 || !button.closest('#demo')) app.closest('.phone-stage').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
-});
-
-document.querySelector('#share').addEventListener('click', async ({ currentTarget: button }) => {
-  const url = 'https://imicadio.github.io/gymhabit-landing/';
-  try {
-    if (navigator.share) return await navigator.share({ title: 'GymHabit', text: 'Dziennik treningowy, który podpowiada ciężar i liczy powtórzenia.', url });
-    await navigator.clipboard.writeText(url);
-    button.textContent = 'Adres skopiowany';
-  } catch (error) {
-    if (error.name !== 'AbortError') button.textContent = url;
-  }
-});
-
-// Pasek u góry dostaje tło, gdy coś zaczyna pod niego wjeżdżać.
-const bar = document.querySelector('header');
-const paint = () => bar.classList.toggle('stuck', scrollY > 24);
-addEventListener('scroll', paint, { passive: true });
-paint();
-
-if (!still) {
-  // Słowa nagłówków opadają po kolei jak klocki.
-  const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
-    if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); }
-  }), { threshold: 0.4 });
-  document.querySelectorAll('h1, h2').forEach((title) => {
-    const words = title.textContent.split(' ').map((word, i) => {
-      const span = document.createElement('span');
-      span.textContent = word;
-      span.style.setProperty('--i', i);
-      return span;
-    });
-    title.replaceChildren(...words.flatMap((w, i) => (i ? [' ', w] : [w])));
-    title.classList.add('drop');
-    seen.observe(title);
-  });
-
-  // Karnet wjeżdża z boku, a cena odbija się na nim jak pieczątka. Kursor lekko go przechyla.
-  const pass = document.querySelector('.pass');
-  pass.classList.add('wait');
-  new IntersectionObserver(([e], watcher) => { if (e.isIntersecting) { pass.classList.add('in'); watcher.disconnect(); } }, { threshold: 0.35 }).observe(pass.parentElement.querySelector('.pass-main'));
-  pass.parentElement.addEventListener('pointermove', (event) => {
-    if (event.pointerType !== 'mouse') return;
-    pass.style.setProperty('--ry', `${(event.clientX / innerWidth - 0.5) * 12}deg`);
-    pass.style.setProperty('--rx', `${(0.5 - event.clientY / innerHeight) * 8}deg`);
-  });
-
-  // Turkusowa sekcja wyrasta ze sceny jak słupki wykresu i wyrównuje się u góry ekranu.
-  const rise = document.querySelector('.rise');
-  rise.append(...Array.from({ length: innerWidth > 900 ? 26 : 12 }, (_, i) => {
-    const bar = document.createElement('i');
-    bar.style.setProperty('--h', 0.12 + 0.88 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1));
-    return bar;
-  }));
-  const climb = () => rise.style.setProperty('--t', Math.min(1, Math.max(0, rise.getBoundingClientRect().bottom / innerHeight)));
-  addEventListener('scroll', climb, { passive: true });
-  climb();
-
-  // Oś treningu: linia rośnie z przewijaniem, a dotknięta chwila ożywa.
-  const list = document.querySelector('.moments'), items = [...list.children], band = document.querySelector('.band');
-  list.classList.add('live');
-  const wake = (item) => {
-    item.classList.add('on');
-    const rest = item.querySelector('[data-rest]'), sum = item.querySelector('[data-sum]');
-    if (rest) for (let s = 1; s <= 5; s++) setTimeout(() => {
-      rest.textContent = `0:0${5 - s}`;
-      if (s === 5) { rest.parentElement.classList.add('done'); rest.nextElementSibling.textContent = 'Czas na serię'; }
-    }, 600 + s * 1000);
-    if (sum) {
-      const start = performance.now() + 500, tick = (now) => {
-        const t = Math.min(1, Math.max(0, (now - start) / 1400));
-        sum.textContent = Math.round(sum.dataset.sum * (1 - (1 - t) ** 3)).toLocaleString('pl-PL', { useGrouping: 'always' });
-        if (t < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }
-  };
-  const grow = () => {
-    const front = innerHeight * 0.66;
-    band.style.setProperty('--x', band.getBoundingClientRect().top / innerHeight);
-    const tops = items.map((item) => item.getBoundingClientRect().top + 18);
-    items.forEach((item, i) => {
-      if (i < items.length - 1) item.style.setProperty('--f', Math.min(1, Math.max(0, (front - tops[i]) / (tops[i + 1] - tops[i]))));
-      if (front > tops[i] && !item.classList.contains('on')) wake(item);
-    });
-  };
-  addEventListener('scroll', grow, { passive: true });
-  addEventListener('resize', grow);
-  grow();
-}
-
-// Telefon wjeżdża bokiem i prostuje się, zanim dojedzie do połowy ekranu.
-// Przechylonej ramki Safari na iPhonie nie przewija, więc do dotykania musi stać prosto.
-if (!still) {
-  const phone = document.querySelector('.phone');
-  let lean = { x: 0, y: 0 };
-  const turn = () => {
-    const box = phone.parentElement.getBoundingClientRect();
-    const away = Math.min(1, Math.max(0, (box.top - innerHeight * 0.55) / (innerHeight * 0.45)));
-    phone.style.transform = away || lean.x || lean.y ? `rotateY(${away * -58 + lean.x}deg) rotateX(${away * 20 + lean.y}deg) rotateZ(${away * 7}deg)` : 'none';
-  };
-  // Kursor obok telefonu lekko go obraca. Nad telefonem stoi prosto, żeby dało się klikać.
-  document.querySelector('#demo').addEventListener('pointermove', (event) => {
-    if (event.pointerType !== 'mouse') return;
-    const over = phone.contains(event.target);
-    lean = over ? { x: 0, y: 0 } : { x: (event.clientX / innerWidth - 0.75) * 26, y: (0.5 - event.clientY / innerHeight) * 14 };
-    turn();
-  });
-  addEventListener('scroll', turn, { passive: true });
-  addEventListener('resize', turn);
-  turn();
-}
-</script>
+<script type="module" src="page.js"></script>
 </body>
 </html>

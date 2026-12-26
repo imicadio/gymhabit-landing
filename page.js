@@ -24,7 +24,7 @@ $$('[data-step]').forEach((b) => b.addEventListener('click', () => { last = Math
 $('.try').addEventListener('change', hint);
 
 const rest = $('#rest'), sum = $('#sum'), reps = $('#reps'), verdict = $('#verdict');
-import('./scene.js')
+import('./scene.js?2')
   .then(({ startScene }) => startScene($('#scene'), $$('.scene'), {
     still,
     onRest: (s) => text(rest, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`),
@@ -40,7 +40,7 @@ document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-go]');
   if (!button) return;
   event.preventDefault();
-  const frame = app.contentWindow, to = new URL('../demo/#' + button.dataset.go, location.href);
+  const frame = app.contentWindow, to = new URL('demo/#' + button.dataset.go, location.href);
   // Zwykła zmiana # w ramce przewija też tę stronę, więc adres podmieniam po cichu.
   if (frame.location.pathname === to.pathname) { frame.history.replaceState(null, '', to); frame.dispatchEvent(new Event('hashchange')); }
   else frame.location.replace(to);
@@ -48,7 +48,7 @@ document.addEventListener('click', (event) => {
 });
 
 $('#share').addEventListener('click', async ({ currentTarget: button }) => {
-  const url = 'https://imicadio.github.io/gymhabit-landing/v2/';
+  const url = 'https://imicadio.github.io/gymhabit-landing/';
   try {
     if (navigator.share) return await navigator.share({ title: 'GymHabit', text: 'Darmowy dziennik treningowy, który podpowiada, ile dziś założyć.', url });
     await navigator.clipboard.writeText(url);

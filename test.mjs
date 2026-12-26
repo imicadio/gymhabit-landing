@@ -1,4 +1,4 @@
-// node v2/test.mjs
+// node test.mjs
 import assert from 'node:assert';
 import { today, platesFor } from './hint.js';
 assert.equal(today(60, 0), 60);
