@@ -1,7 +1,7 @@
 import { today, step } from './hint.js';
 
 // Po wydaniu wpisać adresy sklepów. Główne przyciski same zmienią się na „Pobierz za darmo”.
-const APP_STORE = '', GOOGLE_PLAY = '';
+const APP_STORE = 'https://apps.apple.com/pl/app/gymhabit/id6851131083', GOOGLE_PLAY = '';
 
 const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
