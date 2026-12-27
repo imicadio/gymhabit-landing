@@ -310,13 +310,7 @@ const stripeFragment = /* glsl */ `
 export async function startScene(canvas, sections, { still, onRest, onSum, onRep }) {
   const renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' });
   renderer.toneMapping = NeutralToneMapping;
-  await Promise.allSettled([document.fonts.load('800 100px Gabarito'), document.fonts.load('800 100px Gabarito', 'ż')]);
-  const loader = new TextureLoader();
-  const screens = await Promise.all(['trening', 'podsumowanie', 'nawyki'].map(async (name) => {
-    const map = await loader.loadAsync(new URL(`img/${name}.webp`, import.meta.url).href);
-    map.colorSpace = SRGBColorSpace; map.anisotropy = 8;
-    return map;
-  }));
+  await document.fonts.load('800 100px Gabarito').catch(() => {});
 
   const scene = new Scene(), camera = new PerspectiveCamera(32, 1, 0.1, 160);
   scene.background = new Color(BACK);
@@ -327,12 +321,13 @@ export async function startScene(canvas, sections, { still, onRest, onSum, onRep
   scene.add(key);
 
   const models = plateModels();
-  const bars = [barbell(models), barbell(models)], phones = [phoneModel(screens), phoneModel(screens)], logos = [logoModel(), logoModel()];
+  // Telefon i logo dochodzą w addRest(), gdy pierwszy ekran już świeci.
+  const bars = [barbell(models), barbell(models)], phones = [], logos = [];
   // Odbicie w podłodze to druga kopia do góry nogami pod półprzezroczystą płytą.
   const mirror = new Group();
   mirror.scale.y = -1;
-  mirror.add(bars[1].group, phones[1].group, logos[1].group);
-  scene.add(bars[0].group, phones[0].group, logos[0].group, mirror);
+  mirror.add(bars[1].group);
+  scene.add(bars[0].group, mirror);
 
   const quad = new PlaneGeometry(1, 1), stripes = new InstancedBufferGeometry();
   stripes.index = quad.index;
@@ -480,7 +475,7 @@ export async function startScene(canvas, sections, { still, onRest, onSum, onRep
       aA.array[j] = v(0) + ox; aA.array[j + 1] = v(1) + oy; aA.array[j + 2] = v(2) + oz;
       aB.array[j] = v(3) + ox; aB.array[j + 1] = v(4) + oy; aB.array[j + 2] = v(5) + oz;
       // Na wejściu światła zapalają się po kolei w głąb sali.
-      const wake = still ? 1 : smooth(0, 0.25, state.time - 0.15 - (i >> 1) * 0.008), flash = Math.exp(-(((i / N) - wave) ** 2) * 90) * 1.6 * Math.exp(-wave);
+      const wake = still ? 1 : smooth(0, 0.25, state.time - 0.15 - (i >> 1) * 0.003), flash = Math.exp(-(((i / N) - wave) ** 2) * 90) * 1.6 * Math.exp(-wave);
       aLook.array[j] = v(6); aLook.array[j + 1] = v(7) * (0.04 + 0.96 * wake) * (1 + flash) + arc * 0.4; aLook.array[j + 2] = v(8);
     }
     aA.needsUpdate = aB.needsUpdate = aLook.needsUpdate = true;
@@ -518,7 +513,31 @@ export async function startScene(canvas, sections, { still, onRest, onSum, onRep
     composer.render(dt);
   }
 
+  // Shadery kompilują się w tle, żeby strona w tym czasie się nie zacinała.
+  const compile = (object) => {
+    renderer.setRenderTarget(composer.renderTarget1);
+    const done = renderer.compileAsync(object, camera, scene);
+    renderer.setRenderTarget(null);
+    return done;
+  };
+  async function addRest() {
+    const loader = new TextureLoader();
+    const screens = await Promise.all(['trening', 'podsumowanie', 'nawyki'].map(async (name) => {
+      const map = await loader.loadAsync(new URL(`img/${name}.webp`, import.meta.url).href);
+      map.colorSpace = SRGBColorSpace; map.anisotropy = 8;
+      return map;
+    }));
+    const newPhones = [phoneModel(screens), phoneModel(screens)], newLogos = [logoModel(), logoModel()];
+    const [front, back] = [0, 1].map((i) => new Group().add(newPhones[i].group, newLogos[i].group));
+    await compile(front);
+    screens.forEach((map) => renderer.initTexture(map));
+    scene.add(front); mirror.add(back);
+    phones.push(...newPhones); logos.push(...newLogos);
+    shown = -1; state.build = 0;
+  }
+
   resize();
+  await compile(scene);
   // Chowający się pasek Safari też zgłasza zmianę rozmiaru, a obraz się wtedy nie zmienia.
   addEventListener('resize', () => { if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize(); });
   document.fonts.ready.then(resize);
@@ -533,5 +552,6 @@ export async function startScene(canvas, sections, { still, onRest, onSum, onRep
     if (++frames > 40 && raw < 0.25) { slow = lerp(slow, raw, 0.05); if (slow > 0.024 && ratio > 0.9) { ratio = Math.max(0.9, ratio * 0.8); slow = 0.012; frames = 0; resize(); } }
     frame(still ? 0 : Math.min(raw, 0.05));
   });
+  addRest().catch(console.error);
   return { load: (kg) => { state.kg = kg; } };
 }

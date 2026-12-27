@@ -24,7 +24,7 @@ $$('[data-step]').forEach((b) => b.addEventListener('click', () => { last = Math
 $('.try').addEventListener('change', hint);
 
 const rest = $('#rest'), sum = $('#sum'), reps = $('#reps'), verdict = $('#verdict');
-import('./scene.js?2')
+import('./scene.js?3')
   .then(({ startScene }) => startScene($('#scene'), $$('.scene'), {
     still,
     onRest: (s) => text(rest, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`),
